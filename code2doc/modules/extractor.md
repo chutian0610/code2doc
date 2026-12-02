@@ -137,4 +137,40 @@ stops; `import pkg.mod` binds the dotted name, so a sibling reached as
 reports nothing, and a name rebound inside a def body is undetected —
 both shapes call the runtime binding, not the claim.
 
+## `scala.ts` — the fourth language
+
+[createScalaExtractor](../../src/extractor/scala.ts "c2d:src/extractor/scala.ts#createScalaExtractor:2290463c4666ae30.2d54c742c2a940a1")
+mirrors the contract on tree-sitter-scala: top-level objects, classes,
+traits and type aliases plus Scala-3 top-level defs, and the direct defs
+of top-level types — nested and local declarations stay out, and a def
+without a body parses as `function_declaration` (a different node), so a
+trait's abstract members are not symbols: there is no body to
+fingerprint. Scala has no `public` keyword: everything is public unless
+a `private`/`protected` modifier (scoped `private[demo]` and
+`private[this]` included) marks it internal, while `sealed` restricts
+extension, not access. Companions (`class X` + `object X` in one file)
+and overloads are one record per declaration under the name key
+(ADR-0006). Its `extractRefs` mirrors Java: bare calls and `new` without
+conditions, `extends`/`with` heritage attributed to the top-level type,
+template-body initializers (`val x = make()`) naming no caller, and a
+member call reported only when its receiver's type names a repo symbol
+(#41) — same-file top-level types bare, imported types against the
+binding's source, other names as a same-package claim settled by the
+package-path suffix. Infix operators are real method calls in Scala
+(`a + b` is `a.+(b)`) yet report nothing: field use makes operator names
+pure noise, and a missing edge is the tolerated direction, never a false
+one (ADR-0004). Imports normalize to package-path form
+(`demo/other/Base.scala`), brace selectors (`demo.other.{Ifc, Thing}`)
+bind each plain name, and wildcards (`demo.wide._`) and renames
+(`{Ifc => Local}`) claim nothing; an optional `_root_.` prefix is
+dropped. One grammar quirk lives in the receiver-type query: the name
+capture comes before the type capture, because the web-tree-sitter
+compiler rejects a pattern whose second child carries another field spec
+against this grammar — reversed, it compiles and matches identically.
+Blind spots this buys: braced Scala-2 packages (`package demo { … }`)
+sit under the package clause, not the compilation unit, so their
+declarations are not indexed; chained call tails (`a.b().c()`),
+receivers typed only by inference (`val x = new Base`), and top-level
+`val`s are not detected.
+
 Back to the [overview](../overview.md).

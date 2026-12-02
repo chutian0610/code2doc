@@ -150,6 +150,36 @@ const FIXTURES: ParityFixture[] = [
       ),
     },
   },
+  {
+    label: 'Scala',
+    slug: 'scala',
+    fixture: path.join(repoRoot, 'test/fixtures/sample-scala'),
+    sourceFile: 'src/Greeter.scala',
+    editedSymbol: 'greet',
+    // the chain runs through a same-package member call: Helper.helperValue()
+    // is claimed against demo/Helper.scala and settled by resolveImport
+    ripple: {
+      chainCaller: 'casualGreet',
+      chainCallerFile: 'src/Greeter.scala',
+      chainCallee: 'src/Helper.scala#helperValue',
+      chainCalleeFile: 'src/Helper.scala',
+      calleeBodyOnly: (src) => src.replace('42', '43'),
+    },
+    publicKinds: { Greeter: 'class', greet: 'function', Helper: 'class', helperValue: 'function' },
+    filesScanned: 2,
+    modulePublics: ['Greeter', 'Helper', 'greet', 'helperValue'],
+    internalCount: 1,
+    edits: {
+      bodyOnly: (src) => src.replace('prefix + name', 'prefix + "dear " + name'),
+      signature: (src) => src.replace('greet(name: String)', 'greet(name: String, surname: String)'),
+      symbolGone: (src) => src.replace(
+        `  def greet(name: String): String = prefix + name
+
+`,
+        '',
+      ),
+    },
+  },
 ];
 
 interface AnchorReportShape {

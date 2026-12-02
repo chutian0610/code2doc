@@ -37,6 +37,7 @@ agent](#with-an-ai-agent).
 | JavaScript / JSX | `.js` `.jsx` `.mjs` `.cjs` |
 | Java             | `.java`                    |
 | Python           | `.py`                      |
+| Scala            | `.scala`                   |
 
 Adding a language is one extractor plus tests — [the
 how-to](code2doc/howtos/add-a-language.md) walks through it.

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { createJavaExtractor } from './java.js';
 import { createPythonExtractor } from './python.js';
+import { createScalaExtractor } from './scala.js';
 import { createTsExtractor } from './ts.js';
 import type { Extractor } from './types.js';
 
@@ -13,6 +14,7 @@ const EXTRACTORS: Extractor[] = [
   createTsExtractor(),
   createJavaExtractor(),
   createPythonExtractor(),
+  createScalaExtractor(),
 ];
 
 export function extractorForFile(file: string, list: Extractor[] = EXTRACTORS): Extractor | undefined {
