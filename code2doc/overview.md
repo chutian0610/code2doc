@@ -38,3 +38,4 @@ see the
   [commands](modules/commands.md) · [extractor](modules/extractor.md)
 - Dynamic behavior: [the status check, step by step](flows/status-check.md)
 - Practical: [add a new language extractor](howtos/add-a-language.md)
+- Practical: [what can cross a language boundary](howtos/cross-language-boundaries.md)
