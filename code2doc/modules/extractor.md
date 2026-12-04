@@ -137,6 +137,27 @@ stops; `import pkg.mod` binds the dotted name, so a sibling reached as
 reports nothing, and a name rebound inside a def body is undetected —
 both shapes call the runtime binding, not the claim.
 
+## `rust.ts` — the fifth language
+
+[createRustExtractor](../../src/extractor/rust.ts "c2d:src/extractor/rust.ts#createRustExtractor:4f39b5b8ceebfd44.6a9c636fa5717ede") is the fifth
+language, on tree-sitter-rust: crate-root `fn`, `struct`, `enum`,
+`union`, `type` and `trait` items plus the direct methods of the file's
+top-level `impl`s are the symbols; nested modules stay out. Plain `pub`
+is public, while restricted `pub(...)` forms — `pub(crate)` included —
+and unqualified items are internal; a trait method without a body parses
+as a signature item, so it is not a symbol. `struct` and `union` surface
+as `class`, `trait` as `interface`. Its `extractRefs` keeps the
+missing-edge direction: bare calls, `self.method()`, same-file type
+receivers and `impl Trait for X` heritage are reported; qualified calls
+report only when the path is a bare identifier backed by an import or a
+same-file type claim, so `Helper::helper_value()` resolves but deeper
+paths do not. `use` bindings normalize to their last segment, with
+brace lists expanded, renames and wildcards claiming nothing, and the
+leading `crate::` dropped; `resolveImport` settles the result by unique
+indexed-file suffix, so external crates resolve nothing. Blind spots
+this buys: chained call tails, arbitrary receivers, aliases and
+glob imports, and module-qualified calls beyond a bare path name.
+
 ## `scala.ts` — the fourth language
 
 [createScalaExtractor](../../src/extractor/scala.ts "c2d:src/extractor/scala.ts#createScalaExtractor:2290463c4666ae30.2d54c742c2a940a1")

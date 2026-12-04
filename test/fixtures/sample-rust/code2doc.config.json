@@ -1,0 +1,15 @@
+{
+  "include": [
+    "**/*.{ts,tsx,js,jsx,mjs,cjs,java,py,rs,scala}"
+  ],
+  "exclude": [
+    "node_modules/**",
+    "dist/**",
+    "code2doc/**",
+    ".code2doc/**",
+    "coverage/**",
+    "**/*.d.ts"
+  ],
+  "docRoot": "code2doc",
+  "language": "en"
+}

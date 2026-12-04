@@ -24,9 +24,11 @@ export interface CacheData {
    * Python call refs (#35) — earlier caches hold empty refs for .py
    * files and would silently keep them on unchanged hashes; v10
    * applies the Java receiver-type rule (#41) — earlier caches hold
-   * member-call claims minted through JDK/library receiver names).
+   * member-call claims minted through JDK/library receiver names; v11
+   * adds Rust extraction and its qualified-call refs — earlier caches
+   * do not index `.rs` files at all).
    */
-  version: 10;
+  version: 11;
   files: Record<string, { hash: string; symbols: SymbolRecord[]; refs: FileRefs }>;
 }
 
@@ -50,7 +52,7 @@ export async function scan(
     ignore: config.exclude,
     dot: false,
   });
-  const cache: CacheData = { version: 10, files: {} };
+  const cache: CacheData = { version: 11, files: {} };
   for (const raw of files.sort()) {
     const rel = toPosix(raw);
     const extractor = extractorForFile(rel);
@@ -80,7 +82,7 @@ export function loadCache(root: string): CacheData | undefined {
   const file = path.join(root, CACHE_FILE);
   if (!existsSync(file)) return undefined;
   const parsed = JSON.parse(readFileSync(file, 'utf8')) as CacheData;
-  if (parsed.version !== 10) return undefined; // foreign algorithm: rebuild
+  if (parsed.version !== 11) return undefined; // foreign algorithm: rebuild
   return parsed;
 }
 
