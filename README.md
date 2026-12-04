@@ -37,6 +37,7 @@ agent](#with-an-ai-agent).
 | JavaScript / JSX | `.js` `.jsx` `.mjs` `.cjs` |
 | Java             | `.java`                    |
 | Python           | `.py`                      |
+| Rust             | `.rs`                      |
 | Scala            | `.scala`                   |
 
 Adding a language is one extractor plus tests — [the

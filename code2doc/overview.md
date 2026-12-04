@@ -19,7 +19,7 @@ Two commands, dispatched by `src/cli.ts`:
   0/1/2.
 
 The checking machinery lives in the [core module](modules/core.md):
-[scan](../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.0bb50ee8e7bd0081") builds the symbol cache (file hashes gate
+[scan](../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.54fe281716e5b76f") builds the symbol cache (file hashes gate
 re-parses), [checkAnchor](../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:f32562f5b831fb30.021c2c52dc1e1724") compares an
 anchor's fingerprint against the cache, and
 [validateManifest](../src/manifest.ts "c2d:src/manifest.ts#validateManifest:41444e9a05a7d3f9.c2e93e39bdb17239") guards the
@@ -28,7 +28,8 @@ declared page list — shape errors are tool failures, never signals.
 Language extraction hides behind one interface:
 [extractorForFile](../src/extractor/registry.ts "c2d:src/extractor/registry.ts#extractorForFile:205bcbf1cfc8f4e1.f9cda4200ff97c92") picks
 an extractor by extension, and the core never branches on language
-again. TS/JS, Java, Python and Scala ship their signals at parity — see the
+again. TS/JS, Java, Python, Rust and Scala ship their signals at parity —
+see the
 [extractor module](modules/extractor.md).
 
 ## Reading further

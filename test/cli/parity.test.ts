@@ -180,6 +180,39 @@ const FIXTURES: ParityFixture[] = [
       ),
     },
   },
+  {
+    label: 'Rust',
+    slug: 'rust',
+    fixture: path.join(repoRoot, 'test/fixtures/sample-rust'),
+    sourceFile: 'src/Greeter.rs',
+    editedSymbol: 'greet',
+    // the chain runs through an explicit associated-function call:
+    // Helper::helper_value() resolves the imported demo/Helper.rs
+    ripple: {
+      chainCaller: 'casual_greet',
+      chainCallerFile: 'src/Greeter.rs',
+      chainCallee: 'src/Helper.rs#helper_value',
+      chainCalleeFile: 'src/Helper.rs',
+      calleeBodyOnly: (src) => src.replace('42', '43'),
+    },
+    publicKinds: { Greeter: 'class', greet: 'function', Helper: 'class', helper_value: 'function' },
+    filesScanned: 2,
+    modulePublics: ['Greeter', 'Helper', 'greet', 'helper_value'],
+    internalCount: 1,
+    edits: {
+      bodyOnly: (src) => src.replace('self.prefix, name);', 'self.prefix, "dear ", name);'),
+      signature: (src) => src.replace('greet(&self, name: &str)', 'greet(&self, name: &str, surname: &str)'),
+      symbolGone: (src) => src.replace(
+        `    pub fn greet(&self, name: &str) -> String {
+        format!("{} {}", self.prefix, name);
+        Helper::helper_value()
+    }
+
+`,
+        '',
+      ),
+    },
+  },
 ];
 
 interface AnchorReportShape {
