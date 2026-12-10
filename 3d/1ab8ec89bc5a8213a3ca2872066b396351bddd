@@ -1,0 +1,21 @@
+package-lock.json
+  s_4ff0e6d4fabadc::t_9ad33d668baea0 3,9
+package.json
+  s_4ff0e6d4fabadc::t_9c4d6ca1e29149 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3d1ab8ec89bc5a8213a3ca2872066b396351bddd",
+  "prompts": {},
+  "sessions": {
+    "s_4ff0e6d4fabadc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23eef-4483-7e81-8677-5e8f8b6acaa9",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
