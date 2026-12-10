@@ -32,6 +32,58 @@ cache is also ripple-silent under [changedSince](../../src/ripple.ts "c2d:src/ri
 | Runtime protocol linkage (HTTP, RPC, queues) | no automatic edge | state the endpoint, method and payload in prose; verify the contract with integration or generated types |
 | Same-name symbols across languages | no edge | the resolver yields nothing rather than inventing an edge |
 
+## How you notice a missing mapping
+
+You usually will not, from code2doc alone — and that is deliberate.
+An unresolved cross-language call is a silent missing edge, not a
+signal: after [resolveEdges](../../src/ripple.ts "c2d:src/ripple.ts#resolveEdges:13b5e4b33c6eaa21.759b18a3111a605a")
+filters out the other language, it adds no edge rather than reporting
+one. The same is true for a protocol mismatch. If `fetch('/api/greet')`
+becomes `fetch('/api/greeting')` while the Java route stays unchanged,
+both sides' anchors remain fresh under [checkAnchor](../../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:f32562f5b831fb30.021c2c52dc1e1724"):
+the route literal is body text on one side, and the annotation may not
+move the anchored method's signature or body hash at all. code2doc
+answers "did either anchored symbol move?", never "do these two
+anchors still agree?".
+
+## Make the agreement observable
+
+Move the shared contract out of prose and into one checked artifact,
+then let its own gate catch the mismatch:
+
+- **A shared schema**: define routes, requests and responses once as
+  OpenAPI or JSON Schema; both sides consume it, and a route or shape
+  change fails schema validation.
+- **A generated client**: generate the front-end types or client from
+  the back-end contract; regeneration turns a mismatch into a compile
+  or typecheck failure.
+- **One cross-boundary test**: call the front-end route constant and
+  the back-end handler in the same test, so the pair is exercised
+  together on every run.
+
+Then anchor the schema object, generated type, or test on the same
+boundary page beside the two code symbols. code2doc will detect edits
+to that new artifact; the test or schema gate detects the disagreement
+itself.
+
+## Where an agent fits
+
+An agent can sit in front of those deterministic gates as the mapper
+and reviewer, not as the gate itself. It can find route literals, API
+clients, controller annotations, RPC services and queue topics, use the
+indexed symbols to propose a frontend/backend mapping, and review a PR
+for a change that touched only one side. code2doc stays model-free: it
+verifies the anchors, while the agent writes and maintains the mapping
+proposal outside the CLI.
+
+A useful shape is one reviewable protocol map per boundary, with each
+entry carrying the frontend symbol, backend symbol, route or topic,
+method, evidence locations and a confidence level. The agent proposes
+and updates that map; a script or test then reads the current code and
+decides whether each agreed pair still matches. Keep the map in review,
+but anchor the deterministic artifact — the schema, generated type, or
+cross-boundary test — so code2doc watches the thing that actually fails.
+
 ## Recommended practice
 
 Make one cross-boundary page per protocol or journey. Put the front-end

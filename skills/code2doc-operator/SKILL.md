@@ -133,6 +133,14 @@ and clear the signals before you finish."* In CI, one step —
 - **Missing** — a new public symbol with no anchor on its module page.
   Document it, or consciously re-scope (a module page's mapping is a
   promise).
+- **Cross-language boundaries** — document level: yes; call edges: no.
+  Anchor both symbols on one page to watch either side move, but never
+  expect Ripple across languages, HTTP routes, RPC services or queue
+  topics. The agent may propose a protocol mapping and the page may
+  describe the contract, while the mismatch verdict belongs to a
+  schema, generated client, or integration test. Details:
+  `howtos/cross-language-boundaries.md` where the documented repo has
+  that page; otherwise distill it there.
 - Also respond to new pages the code demands: a new core path may
   deserve a `flow` page; a removed module means its page and manifest
   entry go too.
