@@ -1,0 +1,24 @@
+package.json
+  s_a0b1e9f71be26d::t_e8fc1492b93582 3
+package-lock.json
+  s_a0b1e9f71be26d::t_af117f35f92d29 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "eaaabf69e18ffd85fb318bd1eee5bd241691846c",
+  "prompts": {},
+  "sessions": {
+    "s_a0b1e9f71be26d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2788d-460a-7340-9144-e1c9693d3559",
+        "model": "minimax-cn/MiniMax-M3.1-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_e8fc1492b93582": 19
+  }
+}
