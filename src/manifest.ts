@@ -1,8 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-/** The five page types, in spec order. The type decides the checking policy. */
-export const PAGE_TYPES = ['overview', 'module', 'flow', 'howto', 'reference'] as const;
+/** The eight page types, in spec order. The type decides the checking policy. */
+export const PAGE_TYPES = [
+  'overview',
+  'module',
+  'flow',
+  'howto',
+  'reference',
+  'api',
+  'schema',
+  'diagram',
+] as const;
 
 export type PageType = (typeof PAGE_TYPES)[number];
 

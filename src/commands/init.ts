@@ -37,6 +37,12 @@ Each page has a type that decides how it is checked:
 - **flow** — a core execution path or piece of critical logic
 - **howto** — a task guide distilled from a user question
 - **reference** — tabular reference material
+- **api** — the protocol the codebase exposes: its routes, inputs and outputs
+- **schema** — the data the codebase persists: its entities, fields and relations
+- **diagram** — the static arrangement of the system's parts, drawn as a diagram
+
+Only **module** pages enforce coverage. On every other type, the anchors
+you write are checked and nothing more is required.
 
 ## Anchors
 

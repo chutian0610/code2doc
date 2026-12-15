@@ -114,10 +114,11 @@ test. A missing target is Broken, like any stale claim.
 ## `manifest.ts` — the declared tree
 
 A page exists because the manifest declares it, not because a file
-happens to sit in the doc root. [PAGE_TYPES](../../src/manifest.ts "c2d:src/manifest.ts#PAGE_TYPES:7d3e43c21f9576da.a40c99b911d47bc8")
-fixes the five types (overview / module / flow / howto / reference); the
-type decides the checking policy, and only **module** pages map a source
-directory via [PageEntry](../../src/manifest.ts "c2d:src/manifest.ts#PageEntry:dce3b3f26da0d481.dce3b3f26da0d481").
+happens to sit in the doc root. [PAGE_TYPES](../../src/manifest.ts "c2d:src/manifest.ts#PAGE_TYPES:7d3e43c21f9576da.2f118e526b169093")
+fixes the eight types (overview / module / flow / howto / reference / api /
+schema / diagram); the type decides whether anchor coverage is enforced,
+and only **module** pages map a source directory via
+[PageEntry](../../src/manifest.ts "c2d:src/manifest.ts#PageEntry:dce3b3f26da0d481.dce3b3f26da0d481").
 [validateManifest](../../src/manifest.ts "c2d:src/manifest.ts#validateManifest:41444e9a05a7d3f9.c2e93e39bdb17239") makes shape
 violations tool failures that name the offender.
 [manifestPath](../../src/manifest.ts "c2d:src/manifest.ts#manifestPath:50b4047191f461b9.944609c1e3f3b98e"),
@@ -126,7 +127,7 @@ violations tool failures that name the offender.
 [emptyManifest](../../src/manifest.ts "c2d:src/manifest.ts#emptyManifest:c785f7561d33954b.f5f6072c231e8671") are the persistence
 plumbing.
 
-- [PageType](../../src/manifest.ts "c2d:src/manifest.ts#PageType:a63e12aca57f45e4.a63e12aca57f45e4") — one of the five types
+- [PageType](../../src/manifest.ts "c2d:src/manifest.ts#PageType:a63e12aca57f45e4.a63e12aca57f45e4") — one of the eight types
 - [Manifest](../../src/manifest.ts "c2d:src/manifest.ts#Manifest:db148829ec38deef.db148829ec38deef") — the page list Operators plan and evolve
 
 ## `paths.ts` — repo-relative hygiene

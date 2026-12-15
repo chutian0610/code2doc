@@ -36,6 +36,7 @@ see the
 
 - Static surface, per module: [core](modules/core.md) ·
   [commands](modules/commands.md) · [extractor](modules/extractor.md)
+- The whole arrangement at a glance: [how code2doc is put together](diagrams/architecture.md)
 - Dynamic behavior: [the status check, step by step](flows/status-check.md)
 - Practical: [add a new language extractor](howtos/add-a-language.md)
 - Practical: [what can cross a language boundary](howtos/cross-language-boundaries.md)

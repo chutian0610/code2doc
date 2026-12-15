@@ -71,8 +71,9 @@ tool checks it. Two design rules do most of the work:
   [dogfooded overview](code2doc/overview.md).
 
 - A **manifest** declares the pages that should exist — few and typed
-  (`overview` / `module` / `flow` / `howto` / `reference`), never an
-  auto-generated mirror of the code tree.
+  (`overview` / `module` / `flow` / `howto` / `reference` / `api` /
+  `schema` / `diagram`), never an auto-generated mirror of the code
+  tree. Only `module` pages enforce coverage.
 - The tool never calls an LLM. Zero cost, no API key, agent-agnostic.
 
 ## The four signals

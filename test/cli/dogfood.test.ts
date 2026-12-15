@@ -33,9 +33,9 @@ describe('code2doc dogfood (T6)', () => {
     expect(pages.every((p) => p.state === 'fresh')).toBe(true);
   });
 
-  it('the dogfood tree covers overview, module, flow and howto pages', () => {
+  it('the dogfood tree covers overview, module, flow, howto and diagram pages', () => {
     const types = new Set(pages.map((p) => p.type));
-    for (const type of ['overview', 'module', 'flow', 'howto']) {
+    for (const type of ['overview', 'module', 'flow', 'howto', 'diagram']) {
       expect(types.has(type), `no ${type} page declared in code2doc/manifest.json`).toBe(true);
     }
   });

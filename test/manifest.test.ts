@@ -41,7 +41,9 @@ describe('validateManifest — shape violations name the offender', () => {
   it('unknown types are named with the expected list', () => {
     expect(() =>
       validateManifest({ pages: [{ path: 'a.md', type: 'chapter' }] } as never),
-    ).toThrow(/unknown type "chapter" for a\.md.*overview, module, flow, howto, reference/);
+    ).toThrow(
+      /unknown type "chapter" for a\.md.*overview, module, flow, howto, reference, api, schema, diagram/,
+    );
   });
 
   it('module pages need their source directory; other types must not carry one', () => {

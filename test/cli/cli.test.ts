@@ -110,6 +110,28 @@ describe('code2doc CLI', () => {
     expect(stdout).toContain('accurate');
   });
 
+  it('a page with nothing checkable reports fresh with a note, and the note never gates', () => {
+    const dir = copyFixture(tsFixture, 'code2doc-');
+    run(['init'], dir);
+    writeFileSync(
+      path.join(dir, 'code2doc', 'manifest.json'),
+      JSON.stringify({ pages: [{ path: 'prose.md', type: 'diagram' }] }, null, 2),
+      'utf8',
+    );
+    writeFileSync(path.join(dir, 'code2doc', 'prose.md'), '# Prose\n\nNo claim, no link.\n', 'utf8');
+
+    const { code, stdout } = run(['status', '--json'], dir);
+    expect(code).toBe(0);
+    const report = JSON.parse(stdout);
+    expect(report.pages[0].state).toBe('fresh');
+    expect(report.pages[0].note).toMatch(/nothing was checked/);
+    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0 });
+
+    // the note reaches the human output too, and still does not gate
+    const human = run(['status'], dir);
+    expect(human.code).toBe(0);
+    expect(human.stdout).toContain('nothing was checked');
+  });
   it('status rebuilds the cache from scratch, with identical content, when it is missing', () => {
     const dir = copyFixture(tsFixture, 'code2doc-');
     const first = JSON.parse(run(['init'], dir).stdout);

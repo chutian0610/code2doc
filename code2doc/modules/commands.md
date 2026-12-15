@@ -49,6 +49,8 @@ exports. Default output is a per-page freshness table plus drill-down
 details; `--json` prints the same report machine-read. A build older
 than its own sources adds the advisory `note` to both outputs instead
 of trusting itself, and the exit tier ignores it — advice never gates.
+A page with no anchor and no doc link carries the same kind of
+advisory note: nothing on it could be checked.
 Exit codes: 0
 clean, 1 Drift or Ripple, 2 any Broken or Missing — gated by
 `--fail-on <classes>`: only the listed classes tier the run, so a tree

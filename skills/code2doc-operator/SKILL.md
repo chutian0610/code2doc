@@ -23,8 +23,12 @@ imitable transcript of the whole loop ships with this skill — read
 - **Page** — one markdown file of the doc tree, typed in the manifest:
   `overview` (architecture), `module` (one module's public surface),
   `flow` (one execution path), `howto` (a page distilled from a user question),
-  `reference` (tables). Pages are few and judgment-driven — never an
-  auto-generated mirror of the code tree.
+  `reference` (tables), `api` (the protocol the codebase exposes),
+  `schema` (the data it persists), `diagram` (the arrangement of its
+  parts, drawn). Pages are few and judgment-driven — never an
+  auto-generated mirror of the code tree. When a page fits two types,
+  the subject wins: `api` over `reference`, `flow` only for one
+  execution path.
 - **Anchor** — a plain markdown link whose title carries a symbol's
   **fingerprint**: `[greet](../src/greet.ts "c2d:src/greet.ts#greet:<sig>.<body>")`.
   The URL stays clickable for Readers; the tool reads only the title.
@@ -65,7 +69,20 @@ declares it:
   anchor (Missing is enforced);
 - `flow` pages for execution paths worth explaining — your judgment,
   no coverage pressure;
-- `howto` pages as user questions get distilled (below).
+- `howto` pages as user questions get distilled (below);
+- `api` pages for the protocol the codebase exposes — one page per
+  bounded surface (a service, or a group of routes), anchored at the
+  handlers that serve it; a route string lives in the handler's
+  signature, so changing it reports Broken;
+- `schema` pages for the data it persists, anchored at the entity
+  classes; constraints that exist only in DDL have nothing to anchor;
+- `diagram` pages for the static arrangement of the system's parts —
+  a mermaid diagram plus the prose it needs, linked to the pages it
+  draws rather than anchored.
+
+Only `module` pages enforce coverage. The other types are checked
+exactly like `howto`: every anchor you write is verified, and nothing
+is required to be written.
 
 Only declare pages you will actually write. A skeleton first: manifest
 entries, then the files.
@@ -133,6 +150,10 @@ and clear the signals before you finish."* In CI, one step —
 - **Missing** — a new public symbol with no anchor on its module page.
   Document it, or consciously re-scope (a module page's mapping is a
   promise).
+- **Nothing checked** — the page carries no anchor and no doc link, so
+  nothing on it could be verified. The page still reports fresh, but
+  with a note: either anchor a claim that carries a fingerprint, or
+  link the pages it talks about.
 - **Cross-language boundaries** — document level: yes; call edges: no.
   Anchor both symbols on one page to watch either side move, but never
   expect Ripple across languages, HTTP routes, RPC services or queue

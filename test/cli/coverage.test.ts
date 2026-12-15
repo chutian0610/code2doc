@@ -129,7 +129,7 @@ describe('code2doc module coverage — the Missing signal (T4)', () => {
     expect(JSON.parse(stdout).summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0 });
   });
 
-  it('overview / flow / howto / reference pages carry no coverage requirement', () => {
+  it('every page type but module carries no coverage requirement', () => {
     const { dir, symbols } = setupWidgets();
     const anchor = anchorLink(symbols[0]); // one anchor, far from full coverage
     declarePages(dir, [
@@ -137,8 +137,19 @@ describe('code2doc module coverage — the Missing signal (T4)', () => {
       { path: 'flow.md', type: 'flow' },
       { path: 'howto.md', type: 'howto' },
       { path: 'reference.md', type: 'reference' },
+      { path: 'api.md', type: 'api' },
+      { path: 'schema.md', type: 'schema' },
+      { path: 'diagram.md', type: 'diagram' },
     ]);
-    for (const file of ['overview.md', 'flow.md', 'howto.md', 'reference.md']) {
+    for (const file of [
+      'overview.md',
+      'flow.md',
+      'howto.md',
+      'reference.md',
+      'api.md',
+      'schema.md',
+      'diagram.md',
+    ]) {
       writePage(dir, file, `# ${file}\n\n${anchor}\n`);
     }
 

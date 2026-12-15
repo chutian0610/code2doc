@@ -64,7 +64,7 @@ export interface PageReport {
   links: LinkReport[];
   /** Module pages only: `file#name` of public exports with no anchor on this page. */
   missing: string[];
-  /** Present when the page itself could not be checked. */
+  /** Present when the page itself could not be checked, or when nothing on it could be. */
   note?: string;
 }
 
@@ -205,16 +205,23 @@ function reportPage(
       : [];
   // A mapping that matches no indexed file would silently drop the coverage
   // guarantee — report it as loudly as any other stale claim.
-  const note =
+  const unindexed =
     entry.type === 'module' && entry.module && !moduleIndexed(entry.module, cache)
       ? `module directory not indexed: ${normalizeModuleDir(entry.module)}`
       : undefined;
+  // A page with no anchor and no doc link had nothing checked on it. Say so
+  // rather than reporting it as accurate — the note is advice, never a state.
+  const unchecked =
+    anchors.length === 0 && links.length === 0 && !unindexed
+      ? 'no anchor or doc link on this page — nothing was checked'
+      : undefined;
+  const note = unindexed ?? unchecked;
   return {
     path: entry.path,
     type: entry.type,
     // missing is broken-severity: a doc-gap page is as untrustworthy as a stale one
     state:
-      missing.length > 0 || note
+      missing.length > 0 || unindexed
         ? 'broken'
         : worstState([...anchors, ...links].map((r) => r.state)),
     anchors,

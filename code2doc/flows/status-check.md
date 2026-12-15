@@ -42,7 +42,9 @@ only the printing differs.)
    **module** page is additionally audited for public exports of its
    mapped directory with no anchor on the page (Missing), and a mapping
    to an unindexed directory is reported Broken rather than silently
-   fresh. A page's own state is the worst of all of the above.
+   fresh. A page carrying neither an anchor nor a doc link had nothing
+   checked on it: it still reports fresh, but carries a note saying so.
+   A page's own state is the worst of all of the above.
 
 5. **Report and gate.** The table shows every page's state; details
    drill into each stale anchor (rippled ones naming the callee), broken
