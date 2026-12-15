@@ -34,7 +34,7 @@ A machine-verifiable reference from a factual claim in a doc to a code location:
 _Avoid_: link, reference (too generic)
 
 **Page**:
-A unit of the doc tree, typed (overview / module / flow / howto / reference). Pages are few and precise, declared in the manifest — never an auto-generated mirror of the code tree. The type decides the page's anchor-checking policy.
+A unit of the doc tree, typed (overview / module / flow / howto / reference / api / schema / diagram). Pages are few and precise, declared in the manifest — never an auto-generated mirror of the code tree. The type decides whether anchor coverage is enforced: only module pages enforce it. A page reports fresh when every anchor and doc link on it holds; a page carrying neither is reported fresh with a note, because nothing on it could be checked.
 
 **Flow**:
 A page explaining one core execution path or piece of critical logic — dynamic behavior, as opposed to the static structure of an overview. Anchored along the symbols it walks through; no coverage requirement (which paths deserve a flow is judgment, declared in the manifest).
@@ -52,6 +52,18 @@ _Avoid_: dead link
 **How-to**:
 A page born from a user question, distilled by the operator into anchored markdown. A first-class page: it goes stale like any other.
 _Avoid_: FAQ, answer, tutorial
+
+**API page**:
+A page whose subject is the protocol a codebase exposes — its routes, their inputs and outputs, written from the caller's side. Anchors point at the handlers that serve it; a route string lives in the handler's signature, so changing it is Broken.
+_Avoid_: endpoint doc, API reference
+
+**Schema page**:
+A page whose subject is the data a codebase persists — its entities, their fields and the relations between them. Anchors point at the entity classes; constraints that exist only in DDL are anchored by nothing.
+_Avoid_: data model, DB schema
+
+**Diagram page**:
+A page whose subject is the static arrangement of a system's parts, carried by a diagram (mermaid) with the prose it needs. It links to the pages it draws instead of anchoring symbols.
+_Avoid_: architecture diagram, map
 
 **Ripple**:
 An indirect staleness signal: the anchored symbol's own fingerprint is unchanged, but a symbol it (transitively) calls went stale (Broken or Drift). Missing never propagates — it is a coverage signal, not a code change. Evidence weaker than Drift: review recommended, rewrite not implied.
