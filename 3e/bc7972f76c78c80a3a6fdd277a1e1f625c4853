@@ -1,0 +1,52 @@
+test/manifest.test.ts
+  s_a0b1e9f71be26d::t_2e63d3ecad58ff 44-46
+code2doc/modules/commands.md
+  s_a0b1e9f71be26d::t_f935b9c709cf5c 52-53
+code2doc/diagrams/architecture.md
+  s_a0b1e9f71be26d::t_38686e3bd0e856 1-35
+code2doc/flows/status-check.md
+  s_a0b1e9f71be26d::t_f935b9c709cf5c 45-47
+src/commands/status.ts
+  s_a0b1e9f71be26d::t_471469d0494afd 67,208,212-218
+  s_a0b1e9f71be26d::t_8ee33fa25c3815 224
+src/commands/init.ts
+  s_a0b1e9f71be26d::t_9e96cbd9cd287b 40-45
+skills/code2doc-operator/SKILL.md
+  s_a0b1e9f71be26d::t_8f1e82416f2a03 72-85
+  s_a0b1e9f71be26d::t_39fd4fe597eb1b 26-31,153-156
+code2doc/modules/core.md
+  s_a0b1e9f71be26d::t_a5210468505e33 118-121,130
+  s_a0b1e9f71be26d::t_e6ed9c2e0b759c 117
+code2doc/overview.md
+  s_a0b1e9f71be26d::t_a5210468505e33 39
+test/cli/cli.test.ts
+  s_a0b1e9f71be26d::t_589c09f1aa9b78 113-134
+src/manifest.ts
+  s_a0b1e9f71be26d::t_9e96cbd9cd287b 4-14
+README.md
+  s_a0b1e9f71be26d::t_adb9d4cabc84f5 74-76
+test/cli/coverage.test.ts
+  s_a0b1e9f71be26d::t_2e63d3ecad58ff 132,140-142,144-152
+code2doc/manifest.json
+  s_a0b1e9f71be26d::t_38686e3bd0e856 9-10
+code2doc/README.md
+  s_a0b1e9f71be26d::t_adb9d4cabc84f5 13-18
+test/cli/dogfood.test.ts
+  s_a0b1e9f71be26d::t_f5b333f46962a5 36,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "3ebc7972f76c78c80a3a6fdd277a1e1f625c4853",
+  "prompts": {},
+  "sessions": {
+    "s_a0b1e9f71be26d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2788d-460a-7340-9144-e1c9693d3559",
+        "model": "minimax-cn/MiniMax-M3.1-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
