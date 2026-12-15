@@ -1,0 +1,46 @@
+CONTEXT.md
+  s_a0b1e9f71be26d::t_0676c833e42a46 37
+  s_a0b1e9f71be26d::t_9ea96ab6c9fc8d 56-66
+  s_a0b1e9f71be26d::t_df3b4faa345058 67
+docs/superpowers/specs/2026-12-15-new-page-types-design.md
+  s_a0b1e9f71be26d::t_a5a70b631db82d 1-131
+docs/adr/0008-page-types-carry-no-coverage.md
+  s_a0b1e9f71be26d::t_0fc57c1e4613e7 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "262ef9fbd53d519fe21abaa4884f0b1a6269d082",
+  "prompts": {},
+  "sessions": {
+    "s_a0b1e9f71be26d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2788d-460a-7340-9144-e1c9693d3559",
+        "model": "minimax-cn/MiniMax-M3.1-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0676c833e42a46": 15,
+    "t_0fc57c1e4613e7": 16,
+    "t_2e63d3ecad58ff": 17,
+    "t_38686e3bd0e856": 17,
+    "t_39fd4fe597eb1b": 17,
+    "t_471469d0494afd": 17,
+    "t_589c09f1aa9b78": 17,
+    "t_62409392b3b548": 16,
+    "t_8ee33fa25c3815": 17,
+    "t_8f1e82416f2a03": 17,
+    "t_9e96cbd9cd287b": 17,
+    "t_9ea96ab6c9fc8d": 14,
+    "t_a5210468505e33": 17,
+    "t_a5a70b631db82d": 16,
+    "t_adb9d4cabc84f5": 17,
+    "t_e6ed9c2e0b759c": 17,
+    "t_f5b333f46962a5": 17,
+    "t_f935b9c709cf5c": 17,
+    "t_fee1146ddd2ffa": 10
+  }
+}
