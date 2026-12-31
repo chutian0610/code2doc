@@ -1,0 +1,176 @@
+code2doc/flows/status-check.md
+  s_934aea2705ab4a::t_220d9c5eaba5f0 7,11,13
+test/cli/gate.test.ts
+  s_934aea2705ab4a::t_99aa518ee97581 111-121,124-128
+  s_934aea2705ab4a::t_b03d9ef24c59e1 122-123
+code2doc/modules/extractor.md
+  s_934aea2705ab4a::t_8fa490915f761d 50-51
+  s_934aea2705ab4a::t_220d9c5eaba5f0 66,91,116,146,167
+  s_934aea2705ab4a::t_82a9caa9fa7ce2 39,41-44,49
+src/extractor/fingerprint.ts
+  s_934aea2705ab4a::t_a979a2067e7745 65,85-86,88,93-95,98-99,102-104,120-121
+  s_934aea2705ab4a::t_ee23ba967948ab 75,100-101
+  s_934aea2705ab4a::t_ce803c65a60365 54-57
+  s_934aea2705ab4a::t_bd6c464e001d66 16-17,35-42,76-82,84,87,89-92,96-97
+  s_934aea2705ab4a::t_c2498c465b71c7 117
+  s_934aea2705ab4a::t_59210b84c61173 83
+test/ripple.test.ts
+  s_934aea2705ab4a::t_54ea60685284e7 40
+test/cli/ripple.test.ts
+  s_934aea2705ab4a::t_9b3d3ed33a3b65 150-153
+  s_934aea2705ab4a::t_cbd84b4d68fb71 126,248
+  s_934aea2705ab4a::t_26cfd5dc5f6bbf 90,124-125,127-149
+  s_934aea2705ab4a::t_38a85da60bfcbb 109
+  s_934aea2705ab4a::t_7d380f523504ae 154-155
+test/extractor/rust.test.ts
+  s_934aea2705ab4a::t_6d1081b929be7a 154-166
+src/manifest.ts
+  s_934aea2705ab4a::t_909b4520826412 81-89
+src/extractor/java.ts
+  s_934aea2705ab4a::t_7486d44042c447 6-7,86,381,398,411,421
+code2doc/howtos/cross-language-boundaries.md
+  s_934aea2705ab4a::t_44fbbad581a595 9
+  s_934aea2705ab4a::t_220d9c5eaba5f0 7
+README.md
+  s_934aea2705ab4a::t_3161299430f395 93,130-135
+  s_934aea2705ab4a::t_917b78e371bf4c 11-14,65-68,121-123
+  s_934aea2705ab4a::t_37a7c47253c13a 136
+src/extractor/scala.ts
+  s_934aea2705ab4a::t_2b82f7b1f4dcc7 5-6,90,404,421,434,444
+test/extractor/ts.test.ts
+  s_934aea2705ab4a::t_cafcebe9e9f363 197-205
+  s_934aea2705ab4a::t_7a39b5b270289c 212
+  s_934aea2705ab4a::t_764923dccfacbb 206,208-210,213-215
+  s_934aea2705ab4a::t_ca813d99dbc2dd 207,211
+src/cli.ts
+  s_934aea2705ab4a::t_4aa069bec6cdf6 24
+src/cache.ts
+  s_934aea2705ab4a::t_a1a04402455cf5 29-30,32,56,86
+  s_934aea2705ab4a::t_8f2536ee004dd7 90-96
+  s_934aea2705ab4a::t_95e7414806607e 87-89
+skills/code2doc-operator/SKILL.md
+  s_934aea2705ab4a::t_dca8a52f3f8314 11-13,15-16,118-121,207-210
+  s_934aea2705ab4a::t_bf4f1ff863216d 44,131-139,156
+code2doc/howtos/add-a-language.md
+  s_934aea2705ab4a::t_a4ce9093fa054d 17-18
+  s_934aea2705ab4a::t_220d9c5eaba5f0 28-32
+docs/adr/0003-anchor-grammar.md
+  s_934aea2705ab4a::t_47c2aa7f83aa33 7
+test/cli/cli.test.ts
+  s_934aea2705ab4a::t_481be7b4d66ea3 104-114
+  s_934aea2705ab4a::t_affff4879ffa63 145
+code2doc/modules/commands.md
+  s_934aea2705ab4a::t_220d9c5eaba5f0 44
+  s_934aea2705ab4a::t_785fadfa1de4c4 64-65
+test/extractor/scala.test.ts
+  s_934aea2705ab4a::t_2f26a6d6f59364 207-217
+code2doc/overview.md
+  s_934aea2705ab4a::t_220d9c5eaba5f0 16,22
+src/extractor/ts.ts
+  s_934aea2705ab4a::t_c052d6343d17a6 6-7,51,150,167,356,369
+src/extractor/python.ts
+  s_934aea2705ab4a::t_d3a34a4cc2f90d 5
+  s_934aea2705ab4a::t_80fb972b7fa8b3 313,352
+test/extractor/java.test.ts
+  s_934aea2705ab4a::t_f15a150e05c0ce 259-276
+src/commands/status.ts
+  s_934aea2705ab4a::t_59fd82516548a9 5,85-92,136-138,140-143,145-146,149,336-343,346,348,351-359
+  s_934aea2705ab4a::t_511ff0121319b6 322,324-327
+  s_934aea2705ab4a::t_e4b534e64545e4 106,253,323
+  s_934aea2705ab4a::t_8935691917e828 75
+  s_934aea2705ab4a::t_e998a58a379eaf 10
+  s_934aea2705ab4a::t_7500dad22ef6ef 373
+  s_934aea2705ab4a::t_0dc3ef00da9e39 391
+  s_934aea2705ab4a::t_cc3f5460108f04 152-168
+  s_934aea2705ab4a::t_f3345d13d333c6 361
+  s_934aea2705ab4a::t_f75af93519fbd1 144,147-148,363,385
+  s_934aea2705ab4a::t_252b9adea88112 317
+  s_934aea2705ab4a::t_fc06396dfc2a22 150-151
+test/anchors.test.ts
+  s_934aea2705ab4a::t_da27690c268c06 31
+docs/adr/0004-call-edges-and-ripple.md
+  s_934aea2705ab4a::t_7d152136926b5a 18
+src/extractor/rust.ts
+  s_934aea2705ab4a::t_c926fc7e93d8dd 5-6,71,346,363,376,386
+test/extractor/python.test.ts
+  s_934aea2705ab4a::t_7fcecc95765b45 127-135
+code2doc/modules/core.md
+  s_934aea2705ab4a::t_fd88e438531342 45,47-48,55-57,126-128
+  s_934aea2705ab4a::t_220d9c5eaba5f0 49,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "27b6d214cf69758654141842cb9f8177333549b1",
+  "prompts": {},
+  "sessions": {
+    "s_934aea2705ab4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca3c-6d7c-7292-9d57-8bf51ba2bccd",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0dc3ef00da9e39": 2,
+    "t_220d9c5eaba5f0": 2,
+    "t_252b9adea88112": 2,
+    "t_26cfd5dc5f6bbf": 2,
+    "t_2b82f7b1f4dcc7": 2,
+    "t_2f26a6d6f59364": 2,
+    "t_3161299430f395": 2,
+    "t_38a85da60bfcbb": 2,
+    "t_44fbbad581a595": 2,
+    "t_47c2aa7f83aa33": 2,
+    "t_481be7b4d66ea3": 2,
+    "t_4aa069bec6cdf6": 2,
+    "t_511ff0121319b6": 2,
+    "t_54ea60685284e7": 2,
+    "t_59210b84c61173": 2,
+    "t_59fd82516548a9": 2,
+    "t_6d1081b929be7a": 2,
+    "t_7486d44042c447": 2,
+    "t_7500dad22ef6ef": 2,
+    "t_764923dccfacbb": 2,
+    "t_785fadfa1de4c4": 2,
+    "t_7a39b5b270289c": 2,
+    "t_7d152136926b5a": 2,
+    "t_7fcecc95765b45": 2,
+    "t_80fb972b7fa8b3": 2,
+    "t_82a9caa9fa7ce2": 2,
+    "t_8935691917e828": 2,
+    "t_8f2536ee004dd7": 2,
+    "t_8fa490915f761d": 2,
+    "t_909b4520826412": 2,
+    "t_917b78e371bf4c": 2,
+    "t_99aa518ee97581": 2,
+    "t_9b3d3ed33a3b65": 2,
+    "t_a1a04402455cf5": 2,
+    "t_a4ce9093fa054d": 2,
+    "t_a979a2067e7745": 2,
+    "t_affff4879ffa63": 2,
+    "t_b03d9ef24c59e1": 2,
+    "t_bd6c464e001d66": 2,
+    "t_bf4f1ff863216d": 2,
+    "t_c052d6343d17a6": 2,
+    "t_c2498c465b71c7": 2,
+    "t_c926fc7e93d8dd": 2,
+    "t_ca813d99dbc2dd": 2,
+    "t_cafcebe9e9f363": 2,
+    "t_cbd84b4d68fb71": 2,
+    "t_cc3f5460108f04": 2,
+    "t_ce803c65a60365": 2,
+    "t_d3a34a4cc2f90d": 2,
+    "t_da27690c268c06": 2,
+    "t_dca8a52f3f8314": 2,
+    "t_e4b534e64545e4": 2,
+    "t_e998a58a379eaf": 2,
+    "t_ee23ba967948ab": 2,
+    "t_f15a150e05c0ce": 2,
+    "t_f3345d13d333c6": 2,
+    "t_f75af93519fbd1": 2,
+    "t_fd88e438531342": 2
+  }
+}
