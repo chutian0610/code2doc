@@ -66,6 +66,7 @@ function triviaFreeShape(node: SyntaxNode): string {
 async function shapeOf(key: LanguageKey, code: string): Promise<string> {
   const parser = await oracleParser(key);
   const tree = parser.parse(code);
+  if (!tree) throw new Error(`${GRAMMARS[key]} failed to parse fixture code`);
   return triviaFreeShape(tree.rootNode);
 }
 

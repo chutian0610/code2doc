@@ -3,3 +3,5 @@ dist/
 .code2doc/
 .zcode/
 *.tgz
+reports/
+.stryker-tmp/

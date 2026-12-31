@@ -82,7 +82,12 @@ function worstPageState(page: PageReport, findings: readonly Finding[]): AnchorS
 
 /** A report whose summary is computed the way runStatus computes it. */
 function asReport(pages: PageReport[], findings: Finding[]): StatusReport {
-  return { pages, summary: findingSummary(findings), rippleBaseline: { available: false, source: 'none' } };
+  return {
+    pages,
+    summary: findingSummary(findings),
+    checks: { anchors: 0, docLinks: 0, pages: pages.length },
+    rippleBaseline: { available: false, source: 'none' },
+  };
 }
 
 function gateSubsets(): Gate[] {
