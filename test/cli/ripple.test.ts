@@ -106,7 +106,7 @@ describe('code2doc ripple (V2-1)', () => {
     expect(code).toBe(1); // ripple-only tier, shared with drift
 
     const report = JSON.parse(stdout) as ReportShape;
-    expect(report.rippleBaseline).toEqual({ available: true, source: 'previous status' });
+    expect(report.rippleBaseline).toEqual({ available: true, source: 'last snapshot' });
     // the flow page anchors only `a`: its state is ripple, nothing worse
     expect(page(report, 'flows/chain.md').state).toBe('ripple');
     // summary counts findings: a ripples on both pages that anchor it, helper drifts once
@@ -122,7 +122,27 @@ describe('code2doc ripple (V2-1)', () => {
     expect(anchor(report, 'modules/chain.md', 'src/helper.ts#helper').state).toBe('drift');
   });
 
-  it('an explicit baseline survives cache advancement across retries (#49)', () => {
+  it('a retry reproduces the ripple until the snapshot is updated (#49, #55)', () => {
+    const pages = setup();
+    editHelper(pages.dir, HELPER_DRIFT);
+    const cachePath = path.join(pages.dir, '.code2doc', 'cache.json');
+    const before = readFileSync(cachePath, 'utf8');
+
+    const first = JSON.parse(run(['status', '--json', '--fail-on', 'ripple'], pages.dir).stdout) as ReportShape;
+    expect(first.summary.ripple).toBe(2); // a ripples on both pages that anchor it
+    expect(first.rippleBaseline).toEqual({ available: true, source: 'last snapshot' });
+
+    const retry = run(['status', '--json', '--fail-on', 'ripple'], pages.dir);
+    expect(retry.code).toBe(1); // reproduces: the check did not advance its own baseline (ADR-0009 §5)
+    expect(readFileSync(cachePath, 'utf8')).toBe(before);
+
+    // reports what it saw, then writes the reviewed snapshot
+    expect(run(['status', '--json', '--fail-on', 'ripple', '--update-baseline'], pages.dir).code).toBe(1);
+    expect(readFileSync(cachePath, 'utf8')).not.toBe(before);
+    expect(run(['status', '--json', '--fail-on', 'ripple'], pages.dir).code).toBe(0);
+  });
+
+  it('an explicit baseline stays pinned and satisfies --require-baseline (#49, #55)', () => {
     const pages = setup();
     declarePages(pages.dir, [{ path: 'flows/chain.md', type: 'flow' }]);
     const baselinePath = '.code2doc/baseline.json';
@@ -148,10 +168,24 @@ describe('code2doc ripple (V2-1)', () => {
     ) as ReportShape;
     expect(retry.summary.ripple).toBe(1);
     expect(run(['status', '--json', '--baseline', baselinePath], pages.dir).code).toBe(1);
+    expect(run(['status', '--json', '--require-baseline', '--baseline', baselinePath], pages.dir).code).toBe(1);
 
     const missing = run(['status', '--json', '--baseline', 'missing-cache.json'], pages.dir);
     expect(missing.code).toBe(3);
     expect(missing.stderr).toMatch(/baseline cache is missing/);
+  });
+
+  it('--require-baseline fails closed only when Ripple is gated (#55)', () => {
+    const pages = setup();
+    rmSync(path.join(pages.dir, '.code2doc'), { recursive: true, force: true });
+    editHelper(pages.dir, HELPER_DRIFT);
+
+    const gated = run(['status', '--json', '--require-baseline'], pages.dir);
+    expect(gated.code).toBe(3);
+    expect(gated.stderr).toMatch(/no baseline exists/);
+
+    const ungated = run(['status', '--json', '--require-baseline', '--fail-on', 'broken'], pages.dir);
+    expect(ungated.code).toBe(0);
   });
 
   it('the human table has a ripple row and the drill-down names symbol and state', () => {
@@ -241,11 +275,12 @@ describe('code2doc ripple (V2-1)', () => {
     writeFileSync(cacheFile, JSON.stringify(stale), 'utf8');
     editHelper(pages.dir, HELPER_DRIFT);
 
-    const { code, stdout } = run(['status', '--json'], pages.dir);
+    const { code, stdout } = run(['status', '--json', '--update-baseline'], pages.dir);
     expect(code).toBe(1); // drift-only: the forged baseline yields no ripples
     const report = JSON.parse(stdout) as ReportShape;
     expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 0, unchecked: 0 });
 
+    // the report rebuilt in memory; the snapshot is written only on --update-baseline
     const rebuilt = JSON.parse(readFileSync(cacheFile, 'utf8'));
     expect(rebuilt.version).toBe(currentVersion);
   });

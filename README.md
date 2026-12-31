@@ -139,12 +139,14 @@ blocks on Broken claims. `unchecked` joins only when listed, so
 on pages where nothing ran (ADR-0009). The report's `checks` counts
 how many anchors, doc links and pages were verified.
 
-Ripple compares against a cache snapshot. By default that snapshot is
-the previous `status` in the same workspace, so `status` advances it and
-a retry can become green without another edit. Every report exposes
-`rippleBaseline`; use `status --baseline <cache.json>` to pin one cache
-for repeatable CI runs. A clean checkout needs an explicit baseline
-before Ripple can be evaluated.
+Ripple compares against a cache snapshot written by `init`, `refresh`
+or `status --update-baseline`; `status` itself never advances it
+(ADR-0009 §5), so a retry reproduces its verdict until you review and
+act. Every report exposes `rippleBaseline` (where the snapshot came
+from); use `status --baseline <cache.json>` to pin one snapshot for
+repeatable CI runs and `--require-baseline` to fail when none exists. A
+clean checkout needs an explicit baseline before Ripple can be
+evaluated.
 
 ## With an AI agent
 

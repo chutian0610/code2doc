@@ -3,9 +3,12 @@
 The Operator entrypoints behind `src/cli.ts`. Each is one `run`
 function plus the JSON types it prints — the stdout contracts are the
 tool's public interface. Their shared preamble lives in `common.ts`:
-[currentCache](../../src/commands/common.ts "c2d:src/commands/common.ts#currentCache:8592307ecdaad9eb.6823ca7f28fa1a45")
+[currentCache](../../src/commands/common.ts "c2d:src/commands/common.ts#currentCache:38e0eac69559bc5c.2e6e8938b636970e")
 brings the cache to current state — a missing config is a tool failure,
-never a signal — and hands the command its config plus
+never a signal — writes the snapshot unless the caller passes
+[CurrentCacheOptions](../../src/commands/common.ts "c2d:src/commands/common.ts#CurrentCacheOptions:f3fee40672c9d28a.f3fee40672c9d28a")
+with `persist: false` (ADR-0009 §5: a read-only check never advances its
+own baseline), and hands the command its config plus
 [CurrentCache](../../src/commands/common.ts "c2d:src/commands/common.ts#CurrentCache:1a3c768b3f1a2037.1a3c768b3f1a2037"):
 the previous cache for baselines and the fresh one for every comparison.
 [requireKnownFlags](../../src/commands/common.ts "c2d:src/commands/common.ts#requireKnownFlags:2b1e9560da637e34.38263f8b17ea9305")
@@ -41,7 +44,7 @@ fingerprints.
 
 ## `status.ts` — the verification pass
 
-[runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.76e4d3b0dbd21f20") brings the cache to
+[runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.ce2bb5f176f64617") brings the cache to
 current state, validates the manifest and reports every declared page:
 anchors verified (fresh ones additionally checked for **Ripple**), doc
 links existence-checked, module pages audited for uncovered public
@@ -69,7 +72,7 @@ when listed).
 - [findingsOf](../../src/commands/status.ts "c2d:src/commands/status.ts#findingsOf:f2e55398a7a3121a.6b08f239516b4e52") — the flat finding list (ADR-0009 §2), including a page-level finding for structural failures
 - [findingSummary](../../src/commands/status.ts "c2d:src/commands/status.ts#findingSummary:402e6406de023cec.200623f791c2f53f") — the summary as finding counts per class, the only aggregation before the gate
 - [exitTier](../../src/commands/status.ts "c2d:src/commands/status.ts#exitTier:c7da781eabcfa36e.8643d4acd1f39343") — exit tier as a pure function of the finding-count summary × gate
-- [RippleBaselineReport](../../src/commands/status.ts "c2d:src/commands/status.ts#RippleBaselineReport:d3a25d420ac37c32.d3a25d420ac37c32") — whether Ripple had a baseline and whether it came from the previous status or an explicit cache
+- [RippleBaselineReport](../../src/commands/status.ts "c2d:src/commands/status.ts#RippleBaselineReport:b5783e966c6e5fcd.b5783e966c6e5fcd") — whether Ripple had a baseline and whether it came from the last snapshot or an explicit cache
 
 The walk through a single check is a [flow](../flows/status-check.md);
 the machinery it calls lives in the [core module](core.md).

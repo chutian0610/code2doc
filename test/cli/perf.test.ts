@@ -211,7 +211,8 @@ describe('code2doc performance acceptance (T7)', () => {
     // no baseline on a first run: ripple-silent by construction, direct
     // signals unaffected — the whole tree is fresh, edges and all
     expect(ms).toBeLessThan(STATUS_BUDGET_MS);
-    // the rebuild happened transparently: the cache is back
+    // the report rebuilt in memory; the snapshot lands only on --update-baseline
+    expect(run(['status', '--json', '--update-baseline'], dir).code).toBe(0);
     expect(existsSync(path.join(dir, '.code2doc', 'cache.json'))).toBe(true);
   }, 60_000);
 

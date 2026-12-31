@@ -4,7 +4,7 @@ What happens between `code2doc status` and the exit code — one pass,
 anchored along the path it walks. (The same pipeline runs with `--json`;
 only the printing differs.)
 
-1. **Load config.** [runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.76e4d3b0dbd21f20")
+1. **Load config.** [runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.ce2bb5f176f64617")
    starts in [loadConfig](../../src/config.ts "c2d:src/config.ts#loadConfig:87899fbd6eb20c86.a928605a0e3983f7"); no config file is
    a tool failure ("run `code2doc init` first"), never a signal.
 
@@ -29,7 +29,7 @@ only the printing differs.)
    report Drift. An anchor
    that is itself fresh is then checked for **Ripple** (ADR-0004):
    [resolveEdges](../../src/ripple.ts "c2d:src/ripple.ts#resolveEdges:13b5e4b33c6eaa21.759b18a3111a605a") builds the call graph
-   from the *previous* cache (the graph as of the last status, so a
+   from the *previous* cache (the graph as of the last snapshot, so a
    deleted callee still ripples its caller),
    [changedSince](../../src/ripple.ts "c2d:src/ripple.ts#changedSince:d871e26c5986a3b2.ff5de7d8e66e5d60") diffs the two caches,
    and [ripplesUnder](../../src/ripple.ts "c2d:src/ripple.ts#ripplesUnder:7101e46f70922035.e5da30e9c91def8d") walks the change

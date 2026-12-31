@@ -20,7 +20,7 @@ global candidates to the caller's own extractor's `languageId`; a bare
 name never crosses languages, because that resolution would be exactly
 the false edge ADR-0004 forbids. Cross-language protocols therefore
 generate no Ripple: `fetch('/api/greet')` is a string to the extractor,
-and an HTTP route annotation names no code symbol. No previous status
+and an HTTP route annotation names no code symbol. No snapshot on disk
 cache is also ripple-silent under [changedSince](../../src/ripple.ts "c2d:src/ripple.ts#changedSince:d871e26c5986a3b2.ff5de7d8e66e5d60").
 
 ## Capability boundary

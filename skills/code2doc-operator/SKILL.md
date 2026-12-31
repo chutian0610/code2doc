@@ -132,12 +132,14 @@ derived state, ignored and rebuildable).
 
 ### 5. Maintain after code changes
 
-Run `status` before finishing any task that touched code. The automatic
-Ripple baseline is the previous status cache; because `status` advances
-it, an immediate retry can become green. When Ripple is a required CI
-gate, copy the green cache (for example to `baseline.json`) and run
-`code2doc status --baseline baseline.json` with the same snapshot on
-every attempt. Prompt template when handing the task to the agent:
+Run `status` before finishing any task that touched code. `status` never
+advances the Ripple baseline (ADR-0009 §5): a retry reproduces its
+verdict until you review and act — `refresh` to re-sign reviewed drift,
+`status --update-baseline` to record reviewed ripples. When Ripple is a
+required CI gate, copy the snapshot (for example to `baseline.json`)
+and run `code2doc status --baseline baseline.json` with the same
+snapshot on every attempt, or pass `--require-baseline` to fail when
+none exists. Prompt template when handing the task to the agent:
 *"Run `code2doc status` and clear the signals before you finish."* In
 CI, one step — `npx @chutian0610/code2doc status --fail-on
 all,unchecked` — fails the build on any signal and on pages where

@@ -144,7 +144,7 @@ describe('code2doc CLI', () => {
     expect(human.stdout).toContain('nothing was checked');
     expect(human.stdout).toContain('1 pages: applicable checks passed; 1 had nothing checked.');
   });
-  it('status rebuilds the cache from scratch, with identical content, when it is missing', () => {
+  it('status rebuilds in memory when the cache is missing and writes only with --update-baseline (#55)', () => {
     const dir = copyFixture(tsFixture, 'code2doc-');
     const first = JSON.parse(run(['init'], dir).stdout);
     const before = JSON.parse(readFileSync(path.join(dir, '.code2doc', 'cache.json'), 'utf8'));
@@ -152,7 +152,9 @@ describe('code2doc CLI', () => {
     rmSync(path.join(dir, '.code2doc'), { recursive: true, force: true });
     const { code } = run(['status', '--json'], dir);
     expect(code).toBe(0);
+    expect(existsSync(path.join(dir, '.code2doc', 'cache.json'))).toBe(false);
 
+    run(['status', '--json', '--update-baseline'], dir);
     const after = JSON.parse(readFileSync(path.join(dir, '.code2doc', 'cache.json'), 'utf8'));
     expect(Object.keys(after.files)).toEqual(Object.keys(before.files));
     const symbolCount = (cache: { files: Record<string, { symbols: unknown[] }> }) =>

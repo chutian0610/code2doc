@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { anchorVerdict, checkAnchorLink, parseAnchors, renameCandidates, worse } from '../anchors.js';
 import type { AnchorReason, AnchorState } from '../anchors.js';
-import { allSymbols, loadCacheFile } from '../cache.js';
+import { allSymbols, loadCacheFile, saveCache } from '../cache.js';
 import type { CacheData } from '../cache.js';
 import { CACHE_DIR } from '../config.js';
 import { checkDocLink, parseDocLinks } from '../links.js';
@@ -89,7 +89,7 @@ export interface StatusReport {
 /** Whether Ripple had something to diff against, and where that snapshot came from. */
 export interface RippleBaselineReport {
   available: boolean;
-  source: 'previous status' | 'explicit baseline' | 'none';
+  source: 'last snapshot' | 'explicit baseline' | 'none';
   /** Present only for `explicit baseline`; as given on the command line. */
   path?: string;
 }
@@ -160,8 +160,8 @@ function parseFailOn(args: string[]): readonly GateClass[] {
 }
 
 /**
- * Parse an optional reusable baseline cache. Explicit baselines stay
- * fixed while `status` advances the working cache, so CI retries can
+ * Parse an optional reusable baseline cache. Explicit baselines stay fixed;
+ * `status` itself never advances any cache (ADR-0009 §5), so CI retries can
  * compare the same snapshot repeatedly.
  */
 function parseBaseline(args: string[]): string | undefined {
@@ -420,16 +420,16 @@ function baselineLine(baseline: RippleBaselineReport): string {
   if (baseline.source === 'explicit baseline') {
     return `Ripple baseline: explicit baseline (${baseline.path}).`;
   }
-  if (baseline.available) return 'Ripple baseline: previous status.';
+  if (baseline.available) return 'Ripple baseline: last snapshot written by init/refresh/--update-baseline.';
   return 'Ripple baseline: unavailable; Ripple is not evaluated on a first status.';
 }
 
 export async function runStatus(root: string, args: string[]): Promise<number> {
   const gate = parseFailOn(args);
-  requireKnownFlags(args, ['--fail-on', '--baseline'], ['--json']);
+  requireKnownFlags(args, ['--fail-on', '--baseline'], ['--json', '--update-baseline', '--require-baseline']);
   const json = args.includes('--json');
   const baselinePath = parseBaseline(args);
-  const { config, previous, cache } = await currentCache(root);
+  const { config, previous, cache } = await currentCache(root, { persist: false });
 
   const explicitBaseline = baselinePath
     ? loadCacheFile(path.resolve(root, baselinePath))
@@ -438,8 +438,13 @@ export async function runStatus(root: string, args: string[]): Promise<number> {
   const baselineReport: RippleBaselineReport = explicitBaseline
     ? { available: true, source: 'explicit baseline', path: baselinePath }
     : previous
-      ? { available: true, source: 'previous status' }
+      ? { available: true, source: 'last snapshot' }
       : { available: false, source: 'none' };
+  if (args.includes('--require-baseline') && gate.includes('ripple') && !baselineReport.available) {
+    throw new Error(
+      'Ripple is gated but no baseline exists — run init or refresh, write one with status --update-baseline, or pass --baseline <cache>',
+    );
+  }
 
   const manifest = requireManifest(root, config.docRoot);
   const pages = manifest.pages.map((entry) =>
@@ -472,5 +477,6 @@ export async function runStatus(root: string, args: string[]): Promise<number> {
       console.log(line);
     }
   }
+  if (args.includes('--update-baseline')) saveCache(root, cache);
   return exitTier(report, gate);
 }

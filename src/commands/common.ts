@@ -13,20 +13,26 @@ export interface CurrentCache {
   cache: CacheData;
 }
 
+export interface CurrentCacheOptions {
+  /** `false` leaves the cache file untouched — a read-only check never advances its own baseline (ADR-0009 §5). */
+  persist?: boolean;
+}
+
 /**
  * The shared preamble of the reporting commands: no config file is a tool
  * failure, and the cache is always brought to current state before anything
  * is compared — fingerprint checks, ripple baselines and re-signs all
- * measure the code as it stands now.
+ * measure the code as it stands now. `status` passes `persist: false` and
+ * writes only on `--update-baseline`; `init` and `refresh` persist.
  */
-export async function currentCache(root: string): Promise<CurrentCache> {
+export async function currentCache(root: string, options: CurrentCacheOptions = {}): Promise<CurrentCache> {
   const config = loadConfig(root);
   if (!config) {
     throw new Error('not initialized: run `code2doc init` first');
   }
   const previous = loadCache(root);
   const cache = await scan(root, config, previous);
-  saveCache(root, cache);
+  if (options.persist !== false) saveCache(root, cache);
   return { config, previous, cache };
 }
 
