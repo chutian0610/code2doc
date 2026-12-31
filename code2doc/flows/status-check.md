@@ -4,7 +4,7 @@ What happens between `code2doc status` and the exit code — one pass,
 anchored along the path it walks. (The same pipeline runs with `--json`;
 only the printing differs.)
 
-1. **Load config.** [runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.7a13233d8e905d4b")
+1. **Load config.** [runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.516aba84883bee22")
    starts in [loadConfig](../../src/config.ts "c2d:src/config.ts#loadConfig:87899fbd6eb20c86.ad09ae85936e95aa"); no config file is
    a tool failure ("run `code2doc init` first"), never a signal.
 
@@ -12,8 +12,13 @@ only the printing differs.)
    config's scope and parses every file whose content hash differs from
    what [loadCache](../../src/cache.ts "c2d:src/cache.ts#loadCache:d199be599b896a44.86b07a703f870de8") had — unchanged files keep
    their cached symbols, so a fresh clone and a warm one reach the same
-   state. [saveCache](../../src/cache.ts "c2d:src/cache.ts#saveCache:5f6e581b2336294e.817163c01da508ef") persists it; the cache
-   is derived state, safe to delete and rebuild.
+   state. [currentCache](../../src/commands/common.ts "c2d:src/commands/common.ts#currentCache:38e0eac69559bc5c.99fb3359b3b8fae4")
+   runs that scan with `persist: false`, so an ordinary `status` keeps the
+   rebuilt cache in memory and never advances its own Ripple baseline.
+   Within `status`, only `--update-baseline` calls
+   [saveCache](../../src/cache.ts "c2d:src/cache.ts#saveCache:5f6e581b2336294e.817163c01da508ef")
+   after printing the report; the cache is derived state, safe to delete
+   and rebuild.
 
 3. **Validate the manifest.** [loadManifest](../../src/manifest.ts "c2d:src/manifest.ts#loadManifest:f2c94c8f5ae0433c.ea31d39602a3a1a5")
    plus [validateManifest](../../src/manifest.ts "c2d:src/manifest.ts#validateManifest:41444e9a05a7d3f9.7e50a8e3f7aebf5c"): an

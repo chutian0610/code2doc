@@ -13,13 +13,13 @@ import type { Extractor, SymbolRecord } from '../../../src/extractor/types.js';
 
 /**
  * ADR-0009 §3 as a property: normalization drops exactly what the
- * language's AST treats as trivia. A test-local oracle serialized from the
- * same grammar (positions dropped, comment nodes skipped) validates every
- * mutation; TSX uses TypeScript compiler output instead. Trivia keeps the
- * oracle identical and both fingerprints stable, while semantics change
- * exactly the fingerprint each rule claims. The #48 literal-whitespace
- * shape and the Python reindentation shape fall out of the generic rules
- * below.
+ * language's AST treats as trivia. TS/TSX print a position-stripped
+ * TypeScript compiler AST without comments; the other languages serialize
+ * their tree-sitter tree with positions dropped and comment nodes skipped.
+ * Trivia keeps the oracle identical and both fingerprints stable, while
+ * semantics change exactly the fingerprint each rule claims. The #48
+ * literal-whitespace shape and the Python reindentation shape fall out of
+ * the generic rules below.
  */
 
 const require_ = createRequire(import.meta.url);
@@ -67,14 +67,34 @@ function oracleShape(node: SyntaxNode): string {
   return `(${node.type} ${children.join(' ')})`;
 }
 
+/** Drop source ranges recursively so the compiler printer cannot read trivia back from the input. */
+function stripTypeScriptPositions(context: ts.TransformationContext): ts.Transformer<ts.SourceFile> {
+  const visit: ts.Visitor = (node) => {
+    const visited = ts.visitEachChild(node, visit, context);
+    Object.assign(visited, { pos: -1, end: -1 });
+    return visited;
+  };
+  return (sourceFile) => ts.visitNode(sourceFile, visit) as ts.SourceFile;
+}
+
 async function shapeOf(key: OracleLanguage, code: string): Promise<string> {
-  if (key === 'tsx') {
-    return ts.transpileModule(code, {
-      compilerOptions: {
-        jsx: ts.JsxEmit.React,
-        target: ts.ScriptTarget.ES2020,
-      },
-    }).outputText.trim();
+  if (key === 'ts' || key === 'tsx') {
+    const sourceFile = ts.createSourceFile(
+      key === 'tsx' ? 'oracle.tsx' : 'oracle.ts',
+      code,
+      ts.ScriptTarget.ES2020,
+      true,
+      key === 'tsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+    const transformed = ts.transform(sourceFile, [stripTypeScriptPositions]);
+    try {
+      return ts.createPrinter({
+        removeComments: true,
+        newLine: ts.NewLineKind.LineFeed,
+      }).printFile(transformed.transformed[0] as ts.SourceFile).trim();
+    } finally {
+      transformed.dispose();
+    }
   }
   const parser = await oracleParser(key);
   const tree = parser.parse(code);
@@ -124,6 +144,7 @@ const SPECS: LanguageSpec[] = [
     symbol: 'greet',
     code: `export function greet(name: string, get = () => { return true }): string {
   const prefix = 'hello world';
+  const template = \`template literal\`;
   return prefix + name;
 }
 `,
@@ -138,6 +159,7 @@ const SPECS: LanguageSpec[] = [
     bodySemantic: [
       { name: 'literal content', apply: (code) => code.replace('hello world', 'hello there') },
       { name: 'literal whitespace', apply: (code) => code.replace('hello world', 'hello  world') },
+      { name: 'template literal whitespace', apply: (code) => code.replace('template literal', 'template  literal') },
       { name: 'operator swap', apply: (code) => code.replace(' + ', ' - ') },
       { name: 'inserted statement', apply: (code) => code.replace('  return prefix', '  const unused = 1;\n  return prefix') },
       { name: 'renamed local', apply: (code) => code.replaceAll('prefix', 'greeting') },
@@ -168,7 +190,7 @@ const SPECS: LanguageSpec[] = [
     trivia: [
       {
         name: 'reflow indent',
-        apply: (code) => code.replace('      <b>A</b> <b>B</b>', '        <b>A</b> <b>B</b>'),
+        apply: (code) => code.replace('  return (', '    return ('),
       },
     ],
     bodySemantic: [
@@ -189,6 +211,9 @@ const SPECS: LanguageSpec[] = [
     code: `public class Greeter {
   public String greet(String name) {
     String prefix = "hello world";
+    String block = """
+        text block
+        """;
     return prefix + name;
   }
 }
@@ -202,6 +227,7 @@ const SPECS: LanguageSpec[] = [
     bodySemantic: [
       { name: 'literal content', apply: (code) => code.replace('hello world', 'hello there') },
       { name: 'literal whitespace', apply: (code) => code.replace('hello world', 'hello  world') },
+      { name: 'text block whitespace', apply: (code) => code.replace('text block', 'text  block') },
       { name: 'operator swap', apply: (code) => code.replace(' + ', ' - ') },
       { name: 'inserted statement', apply: (code) => code.replace('    return prefix', '    int unused = 1;\n    return prefix') },
       { name: 'renamed local', apply: (code) => code.replaceAll('prefix', 'greeting') },
@@ -251,6 +277,7 @@ const SPECS: LanguageSpec[] = [
     symbol: 'greet',
     code: `pub fn greet(name: &str) -> String {
     let prefix = "hello world";
+    let raw = r"raw literal";
     return prefix.to_string() + name;
 }
 `,
@@ -263,6 +290,7 @@ const SPECS: LanguageSpec[] = [
     bodySemantic: [
       { name: 'literal content', apply: (code) => code.replace('hello world', 'hello there') },
       { name: 'literal whitespace', apply: (code) => code.replace('hello world', 'hello  world') },
+      { name: 'raw string whitespace', apply: (code) => code.replace('raw literal', 'raw  literal') },
       { name: 'operator swap', apply: (code) => code.replace(' + name', ' - name') },
       { name: 'inserted statement', apply: (code) => code.replace('    return prefix', '    let unused = 1;\n    return prefix') },
       { name: 'renamed local', apply: (code) => code.replaceAll('prefix', 'greeting') },
@@ -279,6 +307,7 @@ const SPECS: LanguageSpec[] = [
     symbol: 'greet',
     code: `def greet(name: String): String = {
   val prefix = "hello world"
+  val quoted = """triple quoted"""
   prefix + name
 }
 `,
@@ -291,6 +320,7 @@ const SPECS: LanguageSpec[] = [
     bodySemantic: [
       { name: 'literal content', apply: (code) => code.replace('hello world', 'hello there') },
       { name: 'literal whitespace', apply: (code) => code.replace('hello world', 'hello  world') },
+      { name: 'triple-quoted string whitespace', apply: (code) => code.replace('triple quoted', 'triple  quoted') },
       { name: 'operator swap', apply: (code) => code.replace(' + ', ' - ') },
       { name: 'inserted statement', apply: (code) => code.replace('  prefix + name', '  val unused = 1\n  prefix + name') },
       { name: 'renamed local', apply: (code) => code.replaceAll('prefix', 'greeting') },

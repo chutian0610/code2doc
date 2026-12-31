@@ -78,11 +78,23 @@ title.
 
 ```
 $ code2doc status --json
-{"broken": 0, "drift": 0, "ripple": 0, "missing": 0}   # exit 0
+{
+  "summary": {
+    "broken": 0,
+    "drift": 0,
+    "ripple": 0,
+    "missing": 0,
+    "unchecked": 0
+  },
+  "rippleBaseline": {
+    "available": true,
+    "source": "last snapshot"
+  }
+}
 ```
 
 Commit docs, manifest and config with the code (`.code2doc/` is
-derived state, git-ignored).
+derived state, git-ignored). The command exits `0`.
 
 ## 5. Code changes: answer the signals
 
@@ -90,9 +102,23 @@ A teammate rewrites the body of `countDeps` in `src/report.ts` (the
 per-entry arithmetic changed). Before finishing the change:
 
 ```
-$ code2doc status --json   # exit 1
-{"broken": 0, "drift": 1, "ripple": 1, "missing": 0}
+$ code2doc status --json
+{
+  "summary": {
+    "broken": 0,
+    "drift": 1,
+    "ripple": 1,
+    "missing": 0,
+    "unchecked": 0
+  },
+  "rippleBaseline": {
+    "available": true,
+    "source": "last snapshot"
+  }
+}
 ```
+
+The command exits `1`.
 
 Page states tell the tier: `modules/cli.md` carries the drifted anchor;
 `overview.md` flips to `ripple` — its anchor on `run` is untouched, but
@@ -116,8 +142,22 @@ how the total is computed), and re-signs the reviewed drift:
 $ code2doc refresh
 modules/cli.md: 1 anchor(s) refreshed
 $ code2doc status --json
-{"broken": 0, "drift": 0, "ripple": 0, "missing": 0}   # exit 0
+{
+  "summary": {
+    "broken": 0,
+    "drift": 0,
+    "ripple": 0,
+    "missing": 0,
+    "unchecked": 0
+  },
+  "rippleBaseline": {
+    "available": true,
+    "source": "last snapshot"
+  }
+}
 ```
+
+The final command exits `0`.
 
 Rules the sequence above exercises: Drift is reviewed then refreshed
 (`refresh` refuses signature changes and vanished symbols — those are

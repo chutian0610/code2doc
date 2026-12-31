@@ -9,6 +9,7 @@ export default defineConfig({
       'test/anchors.test.ts',
       'test/links.test.ts',
       'test/manifest.test.ts',
+      'test/commands/**/*.test.ts',
       'test/cli/gate-property.test.ts',
       'test/extractor/**/*.test.ts',
     ],

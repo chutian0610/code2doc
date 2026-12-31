@@ -20,10 +20,11 @@ than the build yield the advisory `→ dist is older than src — rebuild
 (npm run build) before trusting this report`, carried as the report's
 top-level `note`; the check cannot apply outside a dev checkout, since
 the published package ships dist alone.
-[requireFreshBuild](../../src/commands/common.ts "c2d:src/commands/common.ts#requireFreshBuild:9474c9ce2dd9a671.383a146faa30612b")
-is the write commands' hard form of the same check: init and refresh
-sign fingerprints into the doc tree, and fingerprints signed by an
-older build are wrong data, not weak advice — refuse with exit 3.
+[requireFreshBuild](../../src/commands/common.ts "c2d:src/commands/common.ts#requireFreshBuild:9474c9ce2dd9a671.0a1b118987f5e468")
+is the write paths' hard form of the same check: init and refresh sign
+fingerprints into the doc tree, and `status --update-baseline` persists a
+Ripple snapshot; data written by an older build is wrong, not weak
+advice — refuse with exit 3.
 Every public export of `src/commands/` is anchored here (the
 **Missing** guarantee for this module).
 
@@ -44,7 +45,7 @@ fingerprints.
 
 ## `status.ts` — the verification pass
 
-[runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.7a13233d8e905d4b") brings the cache to
+[runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.516aba84883bee22") brings the cache to
 current state, validates the manifest and reports every declared page:
 anchors verified (fresh ones additionally checked for **Ripple**), doc
 links existence-checked, module pages audited for uncovered public
@@ -60,7 +61,10 @@ clean, 1 Drift or Ripple, 2 any Broken or Missing — gated by
 `--fail-on <classes>`: only the listed classes tier the run, so a tree
 can accumulate Drift while CI still blocks on Broken (`all`, the
 default, keeps the four historical classes; `unchecked` joins only
-when listed).
+when listed). `--baseline <cache>` compares Ripple against an explicit
+fixed snapshot; `--update-baseline` writes the current cache after
+printing the report; and `--require-baseline` refuses to pass a Ripple
+gate when no snapshot is available.
 
 - [PageState](../../src/commands/status.ts "c2d:src/commands/status.ts#PageState:2941edf508871e40.13ec642a30e8e835") — a page's state is the worst of its anchors
 - [AnchorReport](../../src/commands/status.ts "c2d:src/commands/status.ts#AnchorReport:8f95274a700692b1.8724c13daea2c914") — one anchor: symbol, state, reason, ripples, candidates, advisory note, line

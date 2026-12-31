@@ -10,7 +10,9 @@
     "src/anchors.ts",
     "src/links.ts",
     "src/manifest.ts",
-    "src/extractor/fingerprint.ts"
+    "src/extractor/fingerprint.ts",
+    "src/extractor/ts.ts",
+    "src/commands/refresh.ts"
   ],
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "html", "json"],

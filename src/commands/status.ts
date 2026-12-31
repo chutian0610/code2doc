@@ -13,7 +13,7 @@ import { dirOf, normalizeModuleDir, toPosix } from '../paths.js';
 import { symbolId } from '../extractor/types.js';
 import { buildBaseline } from '../ripple.js';
 import type { Baseline, Ripple } from '../ripple.js';
-import { currentCache, requireKnownFlags, staleBuildNote } from './common.js';
+import { currentCache, requireFreshBuild, requireKnownFlags, staleBuildNote } from './common.js';
 
 /** A page's state is the worst state among its anchors ('fresh' == Accurate). */
 export type PageState = AnchorState;
@@ -427,6 +427,7 @@ function baselineLine(baseline: RippleBaselineReport): string {
 export async function runStatus(root: string, args: string[]): Promise<number> {
   const gate = parseFailOn(args);
   requireKnownFlags(args, ['--fail-on', '--baseline'], ['--json', '--update-baseline', '--require-baseline']);
+  if (args.includes('--update-baseline')) requireFreshBuild();
   const json = args.includes('--json');
   const baselinePath = parseBaseline(args);
   const { config, previous, cache } = await currentCache(root, { persist: false });

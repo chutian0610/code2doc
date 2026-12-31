@@ -8,7 +8,7 @@ import type { Code2docConfig } from '../config.js';
 
 export interface CurrentCache {
   config: Code2docConfig;
-  /** The cache as of the last status, if one exists — the ripple baseline is built from it. */
+  /** The last saved snapshot, if one exists — the default Ripple baseline is built from it. */
   previous: CacheData | undefined;
   cache: CacheData;
 }
@@ -99,14 +99,15 @@ export function staleBuildNote(pkgRoot: string = selfPkgRoot()): string | undefi
 }
 
 /**
- * The write commands' hard version of the same check: init and refresh sign
- * fingerprints into the doc tree, and fingerprints signed by an older build
- * are wrong data, not weak advice — refuse rather than write.
+ * The write commands' hard version of the same check: init, refresh and
+ * `status --update-baseline` persist fingerprints or a Ripple baseline.
+ * Data written by an older build is wrong, not weak advice — refuse rather
+ * than write.
  */
 export function requireFreshBuild(): void {
   if (buildOlderThanSources(selfPkgRoot())) {
     throw new Error(
-      'dist is older than src — rebuild (npm run build) first: init and refresh sign fingerprints into the doc tree, and an older build signs the wrong ones',
+      'dist is older than src — rebuild (npm run build) first: init, refresh, and status --update-baseline persist fingerprints or baselines, and an older build writes the wrong ones',
     );
   }
 }

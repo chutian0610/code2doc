@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-// Alarm-must-ring canary (ADR-0009). Every scenario mutates a fixture in a
-// way that must produce a non-zero status exit. If the CLI stays green, the
-// canary fails — a semantic regression may pass every fixture-based unit test
-// while the operator's alarm never rings.
+// Alarm-must-ring canary (ADR-0009). Every scenario mutates a fixture and
+// pins each command's exit tier. If an alarm stays silent or rings at the
+// wrong severity, the canary fails — a semantic regression may pass every
+// fixture-based unit test while the operator sees the wrong signal.
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -49,6 +49,7 @@ const scenarios = [
   {
     name: 'body edit drifts',
     args: [['status']],
+    expected: [1],
     mutate(dir) {
       replaceInFile(filePath(dir, greetFile), "return 'hello ' + name;", "return 'hello-' + name;");
     },
@@ -56,6 +57,7 @@ const scenarios = [
   {
     name: 'ASI return split drifts',
     args: [['status']],
+    expected: [1],
     mutate(dir) {
       replaceInFile(filePath(dir, greetFile), "return 'hello ' + name;", "return\n  'hello ' + name;");
     },
@@ -63,6 +65,7 @@ const scenarios = [
   {
     name: 'literal whitespace drifts (#48)',
     args: [['status']],
+    expected: [1],
     mutate(dir) {
       replaceInFile(filePath(dir, greetFile), "return 'hello ' + name;", "return 'hello  ' + name;");
     },
@@ -70,6 +73,7 @@ const scenarios = [
   {
     name: 'signature edit breaks',
     args: [['status']],
+    expected: [2],
     mutate(dir) {
       replaceInFile(filePath(dir, greetFile), 'greet(name: string)', 'greet(id: string)');
     },
@@ -77,6 +81,7 @@ const scenarios = [
   {
     name: 'symbol deletion breaks',
     args: [['status']],
+    expected: [2],
     mutate(dir) {
       replaceInFile(filePath(dir, greetFile), GREET_FUNCTION, 'export const greetGone = true;');
     },
@@ -84,6 +89,19 @@ const scenarios = [
   {
     name: 'callee edit ripples the caller',
     args: [['status']],
+    expected: [1],
+    mutate(dir) {
+      replaceInFile(
+        filePath(dir, ['src', 'helper.ts']),
+        'function helper(): void {\n  // internal helper, not exported\n}',
+        'function helper(): void {\n  return;\n}',
+      );
+    },
+  },
+  {
+    name: 'callee edit ripples both retries without advancing the baseline (#49)',
+    args: [['status'], ['status']],
+    expected: [1, 1],
     mutate(dir) {
       replaceInFile(
         filePath(dir, ['src', 'helper.ts']),
@@ -95,6 +113,7 @@ const scenarios = [
   {
     name: 'status never advances its own baseline (#49)',
     args: [['status'], ['status']],
+    expected: [1, 1],
     mutate(dir) {
       replaceInFile(filePath(dir, greetFile), "return 'hello ' + name;", "return 'hello-' + name;");
     },
@@ -102,6 +121,7 @@ const scenarios = [
   {
     name: 'drift survives a broken page under --fail-on drift (#46)',
     args: [['status', '--fail-on', 'drift']],
+    expected: [1],
     mutate(dir) {
       // Only one page may drift. In every other page's presence the v0.6.0
       // page-counted summary would ring for an unrelated drift instead of
@@ -122,6 +142,7 @@ const scenarios = [
   {
     name: 'missing manifest fails closed (#47)',
     args: [['status']],
+    expected: [3],
     mutate(dir) {
       rmSync(filePath(dir, ['code2doc', 'manifest.json']));
     },
@@ -129,6 +150,7 @@ const scenarios = [
   {
     name: 'malformed anchor title breaks',
     args: [['status']],
+    expected: [2],
     mutate(dir) {
       replaceInFile(
         filePath(dir, modulePage),
@@ -140,6 +162,7 @@ const scenarios = [
   {
     name: 'anchor URL mismatch breaks',
     args: [['status']],
+    expected: [2],
     mutate(dir) {
       replaceInFile(filePath(dir, modulePage), '../../src/greet.ts', '../../src/not-greet.ts');
     },
@@ -147,6 +170,7 @@ const scenarios = [
   {
     name: 'missing doc-link target breaks',
     args: [['status']],
+    expected: [2],
     mutate(dir) {
       replaceInFile(filePath(dir, modulePage), '[overview](../overview.md)', '[overview](../does-not-exist.md)');
     },
@@ -154,6 +178,7 @@ const scenarios = [
   {
     name: 'empty report is gateable as unchecked (#50)',
     args: [['status', '--fail-on', 'unchecked']],
+    expected: [2],
     mutate(dir) {
       writeFileSync(filePath(dir, ['code2doc', 'manifest.json']), '{\n  "pages": []\n}\n', 'utf8');
     },
@@ -179,11 +204,14 @@ try {
 
     scenario.mutate(dir);
     const codes = scenario.args.map((args) => run(args, dir).code);
-    if (codes.every((code) => code !== 0)) {
+    const matches = codes.every((code, index) => code === scenario.expected[index]);
+    if (codes.length === scenario.expected.length && matches) {
       console.log(`OK ${scenario.name}: exit ${codes.join(', then ')}`);
     } else {
       failed += 1;
-      console.error(`FAIL ${scenario.name}: alarm stayed silent (exit ${codes.join(', then ')})`);
+      console.error(
+        `FAIL ${scenario.name}: expected exit ${scenario.expected.join(', then ')}; got ${codes.join(', then ')}`,
+      );
     }
   }
 } catch (error) {

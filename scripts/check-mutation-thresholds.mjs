@@ -17,9 +17,16 @@ const minimumScores = {
   'src/links.ts': 74,
   'src/manifest.ts': 71,
   'src/extractor/fingerprint.ts': 62,
+  'src/extractor/ts.ts': 77,
+  'src/commands/refresh.ts': 83,
 };
 
 const failures = [];
+for (const file of Object.keys(report.files).sort()) {
+  if (!Object.hasOwn(minimumScores, file)) {
+    failures.push(`${file}: mutation report has no configured threshold`);
+  }
+}
 for (const [file, minimum] of Object.entries(minimumScores)) {
   const mutants = report.files[file]?.mutants ?? [];
   if (mutants.length === 0) {

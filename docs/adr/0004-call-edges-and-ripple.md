@@ -6,7 +6,7 @@ Edges are extracted from the same tree-sitter parses as symbols (call/member-cal
 
 ## Considered options for the baseline
 
-- **Cache baseline (chosen)**: a callee "changed" when its current fingerprint differs from the previous `status` cache. Ripple then means "since the last status, something under this anchor moved". Anchor format stays untouched — every v1 doc tree remains valid.
+- **Cache baseline (chosen)**: a callee "changed" when its current fingerprint differs from the selected cache snapshot. Ripple then means "since that snapshot, something under this anchor moved". Anchor format stays untouched — every v1 doc tree remains valid.
 - **Dependency snapshot in the anchor**: hash the callee closure into the anchor at doc time. Rejected: it breaks the anchor grammar, and every new downstream symbol would force rewriting every anchor that names it — the opposite of pages that stay few and stable.
 - **git diff**: rejected — code2doc has no git dependency and should not grow one.
 
@@ -15,7 +15,7 @@ Edges are extracted from the same tree-sitter parses as symbols (call/member-cal
 - Page states become four: `broken > drift > ripple > fresh`. Ripple shares exit code 1 with Drift ("review recommended" tier); v1 automation semantics are unchanged.
 - `CacheData.version` bumps to 3 (old caches rebuild — same guard ADR-0003 established).
 - Broken-by-disappearance anchors gain `candidates` (≤3): an exact signature-fingerprint match elsewhere (a pure move/rename) ranks first, then same-name symbols. Advisory only — it changes no exit code. Implementation note (V2-4): the signature fingerprint carries the declaration's name, so a *pure rename* changes it by construction — a third tier, an unchanged body fingerprint, catches exactly that case; tiers rank signature-exact, same-name, body-exact, and within a tier an untouched body ranks first.
-- Reports name the Ripple baseline (`previous status`, `explicit baseline`, or `none`). `status --baseline <cache>` selects a snapshot without advancing it; this is the repeatable CI form. The default remains the moving local cache, whose advancement can turn a Ripple-only retry into a pass.
+- Reports name the Ripple baseline (`last snapshot`, `explicit baseline`, or `none`). The default reads the last snapshot written by `init`, `refresh` or `status --update-baseline`; `status` itself never advances it, so a retry reproduces the same verdict. `status --baseline <cache>` pins a snapshot across a CI job or repeated local check.
 
 ## Amendment: member calls stop guessing (#26)
 

@@ -47,8 +47,9 @@ it necessarily changed); ≤3, never a state or an exit code.
 
 [CacheData](../../src/cache.ts "c2d:src/cache.ts#CacheData:9f258d177cf06224.ef10cbcb27d24283") is the whole cache: per-file
 content hash plus extracted symbols plus call refs, version-gated so a
-foreign algorithm triggers a rebuild. Version 13 includes Python body
-block structure in addition to the literal whitespace preserved by v12.
+foreign algorithm triggers a rebuild. Version 15 includes trivia-free AST
+body shapes, callable bodies nested in signatures, and TSX text whitespace
+alongside the literal text preserved verbatim.
 [scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.babdc695d56c8bc4") globs the config's include/exclude, routes
 each file to its extractor and reuses cached symbols and refs whenever
 [fileHash](../../src/cache.ts "c2d:src/cache.ts#fileHash:7b8e31f77c8bcd72.0ce3b09a83d99ae1") matches (ADR-0002: file-level
@@ -69,8 +70,8 @@ resolution dispatches to the file's extractor (ADR-0005: the core knows
 no specifier forms), a name claimed by an import never falls through,
 and an ambiguous name yields nothing (a missing edge is tolerated, a
 false edge never is).
-[changedSince](../../src/ripple.ts "c2d:src/ripple.ts#changedSince:d871e26c5986a3b2.e3b9b6d02d4d8a25") diffs the previous
-status cache into the changed set (gone or signature moved → broken,
+[changedSince](../../src/ripple.ts "c2d:src/ripple.ts#changedSince:d871e26c5986a3b2.e3b9b6d02d4d8a25") diffs the selected
+baseline snapshot into the changed set (gone or signature moved → broken,
 body moved → drift; additions are not changes), with a key that carries
 several declarations — Java overloads — compared as a whole set so an
 unedited pair of overloads never reads as a change (ADR-0006), and
@@ -80,14 +81,14 @@ edges, keeping the shortest path — `via` is the reached symbol's own
 callee on it, `depth` its length — so closure cost scales with the
 change set, not the anchor count. The pairing itself is one module,
 [buildBaseline](../../src/ripple.ts "c2d:src/ripple.ts#buildBaseline:3917156f1257b61e.0c3efa7ac05474b9"):
-edges from the previous cache, the diff against the current one — a
-callee deleted since the last status still ripples its caller — behind
+edges from the selected baseline, the diff against the current cache — a
+callee deleted since that snapshot still ripples its caller — behind
 the single-method [Baseline](../../src/ripple.ts "c2d:src/ripple.ts#Baseline:e5b8deaa90f7a60a.48148243affeb9be")
 interface the status pass queries.
 
 - [EdgeMap](../../src/ripple.ts "c2d:src/ripple.ts#EdgeMap:8780aa0d09f93d18.8e7c504a1207fac2") — resolved caller → callee keys, both `file#name`
 - [ChangeState](../../src/ripple.ts "c2d:src/ripple.ts#ChangeState:115eb126e3e7312d.fe9854bdd3b389b1") — `broken | drift`, how a callee moved
-- [ChangeMap](../../src/ripple.ts "c2d:src/ripple.ts#ChangeMap:a258baa5e9299fa2.f3924390f6f1654e") — symbols that moved since the last status
+- [ChangeMap](../../src/ripple.ts "c2d:src/ripple.ts#ChangeMap:a258baa5e9299fa2.f3924390f6f1654e") — symbols that moved since the selected snapshot
 - [Ripple](../../src/ripple.ts "c2d:src/ripple.ts#Ripple:4ed595692d938751.802e732f4454e0d7") — one stale callee with its propagation path (`via`, `depth`)
 
 ## `config.ts` — one file, whole scope

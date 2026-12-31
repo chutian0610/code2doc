@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import { statSync, utimesSync } from 'node:fs';
+import { readFileSync, statSync, utimesSync } from 'node:fs';
 import path from 'node:path';
 import { buildCli, copyFixture, repoRoot, run, tsFixture } from './helpers.js';
 
 /**
  * Build-staleness self-check: a build older than its own sources reports
  * from an extractor that is not the code it reads like. Read vs write
- * asymmetry — status advises (never a gate), init and refresh refuse
- * (fingerprints signed by an older build are wrong data, not advice).
+ * asymmetry — status advises (never a gate), while init, refresh and
+ * status --update-baseline refuse (data written by an older build is wrong).
  * The fake is an mtime on the real repo's src/cli.ts: nothing in src/
  * consumes mtimes, and afterEach puts it back.
  */
@@ -57,10 +57,12 @@ describe('build-staleness advisory', () => {
     expect(human.stdout).toContain('→ dist is older than src');
   });
 
-  it('an older build: refresh and init refuse — exit 3, rebuild demanded', () => {
+  it('an older build: refresh, init and baseline updates refuse — exit 3, rebuild demanded', () => {
     const dir = copyFixture(tsFixture, 'code2doc-stale-write-');
     run(['init'], dir);
     fakeStaleSources();
+    const cacheFile = path.join(dir, '.code2doc', 'cache.json');
+    const before = readFileSync(cacheFile, 'utf8');
 
     const refresh = run(['refresh'], dir);
     expect(refresh.code).toBe(3);
@@ -69,5 +71,10 @@ describe('build-staleness advisory', () => {
     const init = run(['init'], dir);
     expect(init.code).toBe(3);
     expect(init.stderr).toContain('rebuild (npm run build)');
+
+    const updateBaseline = run(['status', '--update-baseline'], dir);
+    expect(updateBaseline.code).toBe(3);
+    expect(updateBaseline.stderr).toContain('rebuild (npm run build)');
+    expect(readFileSync(cacheFile, 'utf8')).toBe(before);
   });
 });
