@@ -54,6 +54,13 @@ const scenarios = [
     },
   },
   {
+    name: 'ASI return split drifts',
+    args: [['status']],
+    mutate(dir) {
+      replaceInFile(filePath(dir, greetFile), "return 'hello ' + name;", "return\n  'hello ' + name;");
+    },
+  },
+  {
     name: 'literal whitespace drifts (#48)',
     args: [['status']],
     mutate(dir) {
@@ -107,7 +114,7 @@ const scenarios = [
       replaceInFile(filePath(dir, greetFile), "return 'hello ' + name;", "return 'hello-' + name;");
       replaceInFile(
         filePath(dir, modulePage),
-        '[Greeter](../../src/greet.ts "c2d:src/greet.ts#Greeter:ff8c388155116962.6b4c8d8f5cfc9e4b")',
+        '[Greeter](../../src/greet.ts "c2d:src/greet.ts#Greeter:ff8c388155116962.2b325a5ae3fe9d5d")',
         '[Greeter]',
       );
     },
@@ -125,7 +132,7 @@ const scenarios = [
     mutate(dir) {
       replaceInFile(
         filePath(dir, modulePage),
-        'c2d:src/greet.ts#greet:d8d678d808e29df0.e25615d447c0fabf',
+        'c2d:src/greet.ts#greet:d8d678d808e29df0.25b7ccd4135016b4',
         'c2d:src/greet.ts#greet:not-a-fingerprint',
       );
     },

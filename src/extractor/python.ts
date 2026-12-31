@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Language, Parser, Query, Node as SyntaxNode } from 'web-tree-sitter';
 import type { Tree } from 'web-tree-sitter';
-import { collectComments, collectLiterals, fingerprintOf, spanOf } from './fingerprint.js';
+import { astShape, collectComments, collectLiterals, fingerprintOf, spanOf } from './fingerprint.js';
 import type { CommentRange } from './fingerprint.js';
 import type { Extractor, FileRefs, ImportIndex, Span, SymbolKind, SymbolRecord } from './types.js';
 import { claimCollector, noRefs, refCollector, symbolId } from './types.js';
@@ -132,14 +132,6 @@ function headerEnd(decl: SyntaxNode, bodyNode: SyntaxNode | null): number {
   if (!bodyNode) return decl.endIndex;
   const colon = decl.children.find((c) => c.type === ':');
   return colon ? colon.endIndex : bodyNode.startIndex;
-}
-
-/** Record which statements belong to each block independently of indentation width. */
-function blockStructure(node: SyntaxNode): string {
-  const children = node.namedChildren
-    .filter((child) => child.type !== 'comment')
-    .map(blockStructure);
-  return node.type === 'block' ? `[${children.join(',')}]` : children.join('');
 }
 
 /** Parse a file once; extract and the later ref layers share the preamble. */
@@ -350,7 +342,7 @@ export function createPythonExtractor(): Extractor {
           col: outer.startPosition.column,
         };
         const body = spanOf(bodyNode ?? decl);
-        const structure = bodyNode?.type === 'block' ? blockStructure(bodyNode) : undefined;
+        const structure = bodyNode?.type === 'block' ? astShape(bodyNode) : undefined;
         records.push({
           name,
           kind: KINDS[decl.type],

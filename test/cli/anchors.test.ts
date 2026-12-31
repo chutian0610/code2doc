@@ -211,8 +211,8 @@ describe('code2doc anchor verification (T2)', () => {
 
 export function greet(name: string): string {
       /* enthusiastic */
-      return
-          'hello '   +   name;
+      return 'hello ' +
+          name;
 }`),
     );
 

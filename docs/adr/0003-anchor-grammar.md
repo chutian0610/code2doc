@@ -8,7 +8,7 @@ Missing (T4) is page-level, not anchor-level: a module page declares the source 
 
 Fingerprint hashing cuts comment node ranges at AST granularity (a regex would misfire on `//` inside string literals). Outside literal nodes, whitespace runs collapse to one space so comment-only and reflow-only edits produce no false signals; literal source text is preserved exactly, so a whitespace change inside a string, template, regex or raw string remains significant. False stale is recoverable, silently-fresh stale is not. Known limits, accepted for v1: adding or removing a space between tokens is a (conservative) signature/body change; two same-named top-level symbols in one file resolve to the first; a visibility change (adding/removing `export`) does not alter fingerprints; link titles must use double quotes.
 
-Python function and class body fingerprints include the parsed block structure. Moving a statement across indentation levels can change that structure, while a uniform reindent preserves it.
+Body fingerprints also include the trivia-free AST shape for statement-bearing bodies. This keeps whitespace that the grammar models structurally from becoming invisible: Python block structure tracks statement nesting, and TS/JS body structure distinguishes ASI-sensitive shapes such as `return true` from `return\ntrue`. Uniform reindentation and comments preserve the shape.
 
 `status` always brings the cache to current state before verifying (file-hash-triggered re-parse per ADR-0002), so anchors are checked against the code as it stands. The cache carries a `version` that is bumped whenever the fingerprint algorithm changes; a cache with a foreign version is discarded and rebuilt rather than reused, so old-algorithm fingerprints can never poison verification.
 

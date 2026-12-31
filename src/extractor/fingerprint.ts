@@ -108,6 +108,22 @@ function hash(text: string): string {
   return createHash('sha1').update(text).digest('hex').slice(0, FINGERPRINT_HEX);
 }
 
+/**
+ * Trivia-free AST shape: node types plus terminal text, comments dropped.
+ * Text normalization alone cannot distinguish a newline that the grammar
+ * models semantically (JS/TS ASI), so statement-bearing fingerprints also
+ * hash this shape. Reflow changes neither the shape nor the body text;
+ * `return true` and `return\ntrue` parse differently and must differ here.
+ */
+export function astShape(node: SyntaxNode): string {
+  if (node.type.includes('comment')) return '';
+  const children = node.children.map(astShape).filter((serialized) => serialized !== '');
+  if (children.length === 0) {
+    return node.text.trim() === '' ? '' : `${node.type}=${JSON.stringify(node.text)}`;
+  }
+  return `(${node.type} ${children.join(' ')})`;
+}
+
 /** Fingerprint of a signature/body span pair against the source text. */
 export function fingerprintOf(
   code: string,

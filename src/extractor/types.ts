@@ -35,7 +35,7 @@ export const FINGERPRINT_HEX = 16;
 export interface Fingerprint {
   /** sha1 over the signature text (comments cut, whitespace stripped). */
   signature: string;
-  /** sha1 over the body text (comments cut, whitespace stripped). */
+  /** sha1 over body text plus body AST shape (comments cut, whitespace normalized). */
   body: string;
 }
 

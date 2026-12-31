@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Language, Parser } from 'web-tree-sitter';
-import type { Node as SyntaxNode } from 'web-tree-sitter';
 import { createJavaExtractor } from '../../../src/extractor/java.js';
 import { createPythonExtractor } from '../../../src/extractor/python.js';
 import { createRustExtractor } from '../../../src/extractor/rust.js';
 import { createScalaExtractor } from '../../../src/extractor/scala.js';
+import { astShape } from '../../../src/extractor/fingerprint.js';
 import { createTsExtractor } from '../../../src/extractor/ts.js';
 import type { Extractor, SymbolRecord } from '../../../src/extractor/types.js';
 
@@ -53,21 +53,11 @@ async function oracleParser(key: LanguageKey): Promise<Parser> {
   return parser;
 }
 
-/** Canonical tree: node types plus terminal text, comments and whitespace dropped. */
-function triviaFreeShape(node: SyntaxNode): string {
-  if (node.type.includes('comment')) return '';
-  const children = node.children.map(triviaFreeShape).filter((serialized) => serialized !== '');
-  if (children.length === 0) {
-    return node.text.trim() === '' ? '' : `${node.type}=${JSON.stringify(node.text)}`;
-  }
-  return `(${node.type} ${children.join(' ')})`;
-}
-
 async function shapeOf(key: LanguageKey, code: string): Promise<string> {
   const parser = await oracleParser(key);
   const tree = parser.parse(code);
   if (!tree) throw new Error(`${GRAMMARS[key]} failed to parse fixture code`);
-  return triviaFreeShape(tree.rootNode);
+  return astShape(tree.rootNode);
 }
 
 async function extractSymbol(extractor: Extractor, code: string, file: string, symbol: string): Promise<SymbolRecord> {
@@ -128,6 +118,7 @@ const SPECS: LanguageSpec[] = [
       { name: 'operator swap', apply: (code) => code.replace(' + ', ' - ') },
       { name: 'inserted statement', apply: (code) => code.replace('  return prefix', '  const unused = 1;\n  return prefix') },
       { name: 'renamed local', apply: (code) => code.replaceAll('prefix', 'greeting') },
+      { name: 'ASI return split', apply: (code) => code.replace('return prefix + name;', 'return\n  prefix + name;') },
     ],
     signatureSemantic: [
       { name: 'renamed parameter', apply: (code) => code.replace('(name: string)', '(person: string)') },

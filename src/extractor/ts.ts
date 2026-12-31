@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Language, Parser, Query, Node as SyntaxNode } from 'web-tree-sitter';
 import type { Tree } from 'web-tree-sitter';
-import { collectComments, fingerprintOf, spanOf } from './fingerprint.js';
+import { astShape, collectComments, fingerprintOf, spanOf } from './fingerprint.js';
 import { collectLiterals } from './fingerprint.js';
 import type { CommentRange, LiteralRange } from './fingerprint.js';
 import type { Extractor, FileRefs, Span, SymbolKind, SymbolRecord } from './types.js';
@@ -156,7 +156,8 @@ function makeRecord(
     row: sigStart.startPosition.row,
     col: sigStart.startPosition.column,
   };
-  const body = spanOf(shape.body(decl));
+  const bodyNode = shape.body(decl);
+  const body = spanOf(bodyNode);
   return {
     name,
     kind: shape.kind,
@@ -164,7 +165,7 @@ function makeRecord(
     signature,
     body,
     visibility,
-    fingerprint: fingerprintOf(code, signature, body, comments, literals),
+    fingerprint: fingerprintOf(code, signature, body, comments, literals, astShape(bodyNode)),
   };
 }
 

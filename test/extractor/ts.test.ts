@@ -177,12 +177,23 @@ ${BASE}`;
 
   it('ignores whitespace-only reflow (indentation, line breaks, space runs)', async () => {
     const reformatted = `export function greet(name: string): string {
-      return
-          'hello '   +   name;
+  return 'hello ' +
+      name;
 }\n`;
     const [a, b] = await Promise.all([extractOne(BASE), extractOne(reformatted)]);
     expect(b.fingerprint.signature).toBe(a.fingerprint.signature);
     expect(b.fingerprint.body).toBe(a.fingerprint.body);
+  });
+
+  it('distinguishes an ASI return split from trivia', async () => {
+    const edited = `export function greet(name: string): string {
+  return
+    'hello ' + name;
+}
+`;
+    const [a, b] = await Promise.all([extractOne(BASE), extractOne(edited)]);
+    expect(b.fingerprint.signature).toBe(a.fingerprint.signature);
+    expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
   });
 
   it('keeps single-space differences significant, including inside strings', async () => {

@@ -1,8 +1,8 @@
 # Overview
 
 A two-file module that greets. The static surface is small and lives in
-`src/`: [greet](../src/greet.ts "c2d:src/greet.ts#greet:d8d678d808e29df0.e25615d447c0fabf")
-builds a greeting from a name, while [Greeter](../src/greet.ts "c2d:src/greet.ts#Greeter:ff8c388155116962.6b4c8d8f5cfc9e4b")
+`src/`: [greet](../src/greet.ts "c2d:src/greet.ts#greet:d8d678d808e29df0.25b7ccd4135016b4")
+builds a greeting from a name, while [Greeter](../src/greet.ts "c2d:src/greet.ts#Greeter:ff8c388155116962.2b325a5ae3fe9d5d")
 stores one and echoes it back.
 
 - Public interface: [src module](modules/greet.md)
