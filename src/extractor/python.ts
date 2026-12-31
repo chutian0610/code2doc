@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Language, Parser, Query, Node as SyntaxNode } from 'web-tree-sitter';
 import type { Tree } from 'web-tree-sitter';
-import { collectComments, fingerprintOf, spanOf } from './fingerprint.js';
+import { collectComments, collectLiterals, fingerprintOf, spanOf } from './fingerprint.js';
 import type { CommentRange } from './fingerprint.js';
 import type { Extractor, FileRefs, ImportIndex, Span, SymbolKind, SymbolRecord } from './types.js';
 import { claimCollector, noRefs, refCollector, symbolId } from './types.js';
@@ -310,6 +310,7 @@ export function createPythonExtractor(): Extractor {
       if (!tree) return [];
       const query = new Query(language, QUERY);
       const comments = collectComments(language, tree, COMMENT_QUERY);
+      const literals = collectLiterals(tree, ['string']);
 
       const records: SymbolRecord[] = [];
       for (const { captures } of query.matches(tree.rootNode)) {
@@ -348,7 +349,7 @@ export function createPythonExtractor(): Extractor {
           signature,
           body,
           visibility: visibilityOf(name),
-          fingerprint: fingerprintOf(code, signature, body, comments),
+          fingerprint: fingerprintOf(code, signature, body, comments, literals),
         });
       }
       return records;

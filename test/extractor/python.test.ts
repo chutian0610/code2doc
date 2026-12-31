@@ -124,6 +124,15 @@ ${base}`;
     expect(edited.fingerprint).not.toEqual(before.fingerprint);
   });
 
+  it('preserves whitespace runs inside string literals (#48)', async () => {
+    const extractor = createPythonExtractor();
+    const extract = async (code: string) =>
+      (await extractor.extract(code, 'src/greet.py')).find((s) => s.name === 'greet')!;
+    const before = await extract(`def greet(name):\n    return 'hello ' + name\n`);
+    const after = await extract(`def greet(name):\n    return 'hello  ' + name\n`);
+    expect(after!.fingerprint.body).not.toBe(before!.fingerprint.body);
+  });
+
   it('visibility by Python convention: leading underscore internal; methods, nested defs and dunders absent', async () => {
     const code = `def public_fn():
     def inner():

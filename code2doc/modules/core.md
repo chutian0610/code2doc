@@ -42,17 +42,19 @@ it necessarily changed); ≤3, never a state or an exit code.
 
 ## `cache.ts` — derived state, rebuildable at any time
 
-[CacheData](../../src/cache.ts "c2d:src/cache.ts#CacheData:6c70c27ba5ea23d1.6c70c27ba5ea23d1") is the whole cache: per-file
+[CacheData](../../src/cache.ts "c2d:src/cache.ts#CacheData:dbe936632a0c3cef.dbe936632a0c3cef") is the whole cache: per-file
 content hash plus extracted symbols plus call refs, version-gated so a
-foreign algorithm triggers a rebuild instead of poisoning checks (v11
-adds Rust extraction and its qualified-call refs).
-[scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.54fe281716e5b76f") globs the config's include/exclude, routes
+foreign algorithm triggers a rebuild instead of poisoning checks (v12
+preserves literal whitespace).
+[scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.65cb22a37f9952c3") globs the config's include/exclude, routes
 each file to its extractor and reuses cached symbols and refs whenever
 [fileHash](../../src/cache.ts "c2d:src/cache.ts#fileHash:7b8e31f77c8bcd72.eeea8db4839d041e") matches (ADR-0002: file-level
 detection, symbol-level semantics); an extraction failure rethrows
-naming the file — loud, never skipped (#23). [loadCache](../../src/cache.ts "c2d:src/cache.ts#loadCache:d199be599b896a44.174832180f95719f")
+naming the file — loud, never skipped (#23). [loadCache](../../src/cache.ts "c2d:src/cache.ts#loadCache:d199be599b896a44.e786058fbc4a4aab")
 and [saveCache](../../src/cache.ts "c2d:src/cache.ts#saveCache:5f6e581b2336294e.1d26fc3a62332338") persist it under the ignored
-`.code2doc/`; [allSymbols](../../src/cache.ts "c2d:src/cache.ts#allSymbols:d6217b9524e24d42.d74afeac0125efae") flattens it for
+`.code2doc/`; [loadCacheFile](../../src/cache.ts "c2d:src/cache.ts#loadCacheFile:72cb6faeb486d0be.c869eb80ac324135")
+loads an explicit reusable Ripple baseline, and
+[allSymbols](../../src/cache.ts "c2d:src/cache.ts#allSymbols:d6217b9524e24d42.d74afeac0125efae") flattens it for
 coverage checks.
 
 ## `ripple.ts` — call edges and the cache baseline
@@ -121,6 +123,9 @@ and only **module** pages map a source directory via
 [PageEntry](../../src/manifest.ts "c2d:src/manifest.ts#PageEntry:dce3b3f26da0d481.dce3b3f26da0d481").
 [validateManifest](../../src/manifest.ts "c2d:src/manifest.ts#validateManifest:41444e9a05a7d3f9.c2e93e39bdb17239") makes shape
 violations tool failures that name the offender.
+[requireManifest](../../src/manifest.ts "c2d:src/manifest.ts#requireManifest:d00d39a34d4aaaf4.899b66afac324461")
+treats a lost manifest as the same kind of tool failure, while an
+explicitly empty page list remains valid.
 [manifestPath](../../src/manifest.ts "c2d:src/manifest.ts#manifestPath:50b4047191f461b9.944609c1e3f3b98e"),
 [loadManifest](../../src/manifest.ts "c2d:src/manifest.ts#loadManifest:f2c94c8f5ae0433c.bc1af986463367bc"),
 [saveManifest](../../src/manifest.ts "c2d:src/manifest.ts#saveManifest:e31c973b403e6e15.ff39d0d9804bea82") and

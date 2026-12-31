@@ -256,6 +256,24 @@ public class Greeter {
     expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
   });
 
+  it('preserves whitespace runs inside string literals (#48)', async () => {
+    const [a, b] = await Promise.all([
+      extractGreet(`public class Greeter {
+  public String greet(String name) {
+    return "hello " + name;
+  }
+}
+`),
+      extractGreet(`public class Greeter {
+  public String greet(String name) {
+    return "hello  " + name;
+  }
+}
+`),
+    ]);
+    expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
+  });
+
   it('still signals drift when the body changes and broken when the signature changes', async () => {
     const base = `public class Greeter {
   public String greet(String name) {

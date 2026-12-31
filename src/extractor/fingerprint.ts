@@ -13,6 +13,8 @@ import type { Fingerprint, Span } from './types.js';
 
 /** Sortable byte range of a comment node. */
 export type CommentRange = [start: number, end: number];
+/** Sortable source range of a literal node; string indices, like `CommentRange`. */
+export type LiteralRange = [start: number, end: number];
 
 /**
  * Every comment range of a tree, sorted — the input `fingerprintOf`
@@ -30,6 +32,14 @@ export function collectComments(language: Language, tree: Tree, commentQuery: st
   return comments.sort((a, b) => a[0] - b[0]);
 }
 
+/** Outer literal nodes whose exact source text, including whitespace, stays significant. */
+export function collectLiterals(tree: Tree, literalTypes: readonly string[]): LiteralRange[] {
+  return tree.rootNode
+    .descendantsOfType([...literalTypes])
+    .map((node) => [node.startIndex, node.endIndex] as LiteralRange)
+    .sort((a, b) => a[0] - b[0]);
+}
+
 export function spanOf(node: SyntaxNode): Span {
   return {
     start: node.startIndex,
@@ -41,11 +51,10 @@ export function spanOf(node: SyntaxNode): Span {
 
 /**
  * Hash input for a span: comment ranges cut at AST granularity (a regex
- * would misfire on `//` inside string literals), then whitespace runs
- * collapsed to single spaces. Both keep comment-only and reflow-only
- * edits from producing false Drift signals (T2's no-false-signal
- * criterion) while keeping single-space differences — inside string
- * literals especially — significant, so real changes are never missed.
+ * would misfire on `//` inside string literals), literal source kept
+ * verbatim, and whitespace collapsed only outside literals. Together
+ * these keep comment-only and reflow-only edits from producing false
+ * Drift signals while preserving behavior-changing literal whitespace.
  *
  * Slices the source STRING, never bytes: web-tree-sitter's node offsets
  * are string indices, and byte-slicing a Buffer with them shifts the
@@ -53,7 +62,7 @@ export function spanOf(node: SyntaxNode): Span {
  * em dash would hash the wrong bytes and every fingerprint below the
  * dash would drift when unrelated text above it changed.
  */
-function spanText(code: string, start: number, end: number, comments: CommentRange[]): string {
+function cutComments(code: string, start: number, end: number, comments: CommentRange[]): string {
   const parts: string[] = [];
   let cursor = start;
   for (const [cs, ce] of comments) {
@@ -63,7 +72,36 @@ function spanText(code: string, start: number, end: number, comments: CommentRan
     cursor = Math.max(ce, cursor);
   }
   if (cursor < end) parts.push(code.slice(cursor, end));
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
+  return parts.join('\u0001');
+}
+
+function spanText(
+  code: string,
+  start: number,
+  end: number,
+  comments: CommentRange[],
+  literalRanges: LiteralRange[],
+): string {
+  const pieces: string[] = [];
+  const literals: string[] = [];
+  let cursor = start;
+  for (const [literalStart, literalEnd] of literalRanges) {
+    if (literalEnd <= cursor) continue;
+    if (literalStart >= end) break;
+    const from = Math.max(literalStart, cursor);
+    const to = Math.min(literalEnd, end);
+    pieces.push(cutComments(code, cursor, from, comments));
+    literals.push(code.slice(from, to));
+    pieces.push(`\u0000${literals.length - 1}\u0000`);
+    cursor = Math.max(literalEnd, cursor);
+  }
+  if (cursor < end) pieces.push(cutComments(code, cursor, end, comments));
+  return pieces
+    .join('')
+    .replace(/\u0001/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\u0000(\d+)\u0000/g, (_, index) => literals[Number(index)]);
 }
 
 function hash(text: string): string {
@@ -76,9 +114,10 @@ export function fingerprintOf(
   signature: Span,
   body: Span,
   comments: CommentRange[],
+  literalRanges: LiteralRange[],
 ): Fingerprint {
   return {
-    signature: hash(spanText(code, signature.start, signature.end, comments)),
-    body: hash(spanText(code, body.start, body.end, comments)),
+    signature: hash(spanText(code, signature.start, signature.end, comments, literalRanges)),
+    body: hash(spanText(code, body.start, body.end, comments, literalRanges)),
   };
 }

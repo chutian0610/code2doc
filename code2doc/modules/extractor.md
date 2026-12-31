@@ -36,15 +36,19 @@ counts for the Missing signal.
 ## `fingerprint.ts` — the parity machinery
 
 Two extractors hashing the same text the same way make anchor
-verification language-blind. [fingerprintOf](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#fingerprintOf:e23fadfc0ac0d387.0aa63e736236223f")
+verification language-blind. [fingerprintOf](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#fingerprintOf:e0f8d4332a2f6a58.5978002afc175894")
 builds each hash input by cutting [CommentRange](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#CommentRange:5495c57a5d55d259.5495c57a5d55d259")s
-at AST granularity (a regex would misfire on `//` inside strings) and
-collapsing whitespace runs — comment-only and reflow edits stay fresh,
-real changes never hide. [spanOf](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#spanOf:999a07146b37a9e7.aa64b4be1098d0da")
+at AST granularity, preserving [LiteralRange](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#LiteralRange:1a8fd47f40bb29f0.1a8fd47f40bb29f0")
+source text verbatim, and collapsing whitespace only outside literals —
+comment-only and reflow edits stay fresh, while whitespace changes
+inside strings still drift. [spanOf](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#spanOf:999a07146b37a9e7.aa64b4be1098d0da")
 [collectComments](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#collectComments:f449be6b93c12a65.f079062b817e55ce")
 gathers those ranges from a tree — the loop lives next to the cutting so
 collection cannot drift between adapters, while the query text stays with
 each language (TS speaks `comment`, Java `line_comment`/`block_comment`).
+Likewise, [collectLiterals](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#collectLiterals:e810b9461b5b0e04.4d046a082c28ce16")
+collects the language's outer literal nodes. [spanOf](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#spanOf:999a07146b37a9e7.aa64b4be1098d0da")
+converts a tree-sitter node to a [Span](../../src/extractor/types.ts "c2d:src/extractor/types.ts#Span:3178c8297160d652.3178c8297160d652").
 converts a tree-sitter node to a [Span](../../src/extractor/types.ts "c2d:src/extractor/types.ts#Span:3178c8297160d652.3178c8297160d652").
 
 ## `registry.ts` — dispatch by extension
@@ -59,7 +63,7 @@ entry — see the [howto](../howtos/add-a-language.md).
 
 ## `ts.ts` and `java.ts` — the v1 languages
 
-[createTsExtractor](../../src/extractor/ts.ts "c2d:src/extractor/ts.ts#createTsExtractor:897c7bab7910f380.b44f82a71af16ccb") covers the
+[createTsExtractor](../../src/extractor/ts.ts "c2d:src/extractor/ts.ts#createTsExtractor:897c7bab7910f380.12c8b3eda34fe62a") covers the
 TS family on web-tree-sitter with the official grammar (`.tsx`/`.jsx`
 use the tsx grammar, everything else typescript-as-superset). Top-level
 declarations are the symbols — classes and abstract classes alike (a
@@ -84,7 +88,7 @@ the call goes to the argument, and resolving it to the same-spelled
 import would be a false edge; a nested arrow closing over the outer
 parameter is checked layer by layer for the same reason.
 
-[createJavaExtractor](../../src/extractor/java.ts "c2d:src/extractor/java.ts#createJavaExtractor:794c96c564860aec.001f6fd3868bea12")
+[createJavaExtractor](../../src/extractor/java.ts "c2d:src/extractor/java.ts#createJavaExtractor:794c96c564860aec.d2885d7231bd20f2")
 mirrors it on tree-sitter-java: top-level types plus their direct
 methods (constructors excluded — their name is the class's and would
 collide in `file#name` lookup); only `public` is public, with interface
@@ -109,7 +113,7 @@ name with an indexed file are not detected.
 
 ## `python.ts` — the third language
 
-[createPythonExtractor](../../src/extractor/python.ts "c2d:src/extractor/python.ts#createPythonExtractor:d00c18b05bf88627.302e4a29c0d897c1")
+[createPythonExtractor](../../src/extractor/python.ts "c2d:src/extractor/python.ts#createPythonExtractor:d00c18b05bf88627.6adbae18cd0874a2")
 mirrors the contract on tree-sitter-python: module-level `def`/`class`
 targets plus UPPER_CASE assignments (the constants convention, kind:
 variable) are the symbols — methods, nested defs, `if`-guarded blocks
@@ -139,7 +143,7 @@ both shapes call the runtime binding, not the claim.
 
 ## `rust.ts` — the fifth language
 
-[createRustExtractor](../../src/extractor/rust.ts "c2d:src/extractor/rust.ts#createRustExtractor:4f39b5b8ceebfd44.6a9c636fa5717ede") is the fifth
+[createRustExtractor](../../src/extractor/rust.ts "c2d:src/extractor/rust.ts#createRustExtractor:4f39b5b8ceebfd44.8c7729c622efb797") is the fifth
 language, on tree-sitter-rust: crate-root `fn`, `struct`, `enum`,
 `union`, `type` and `trait` items plus the direct methods of the file's
 top-level `impl`s are the symbols; nested modules stay out. Plain `pub`
@@ -160,7 +164,7 @@ glob imports, and module-qualified calls beyond a bare path name.
 
 ## `scala.ts` — the fourth language
 
-[createScalaExtractor](../../src/extractor/scala.ts "c2d:src/extractor/scala.ts#createScalaExtractor:2290463c4666ae30.2d54c742c2a940a1")
+[createScalaExtractor](../../src/extractor/scala.ts "c2d:src/extractor/scala.ts#createScalaExtractor:2290463c4666ae30.9e77b2efc69e1757")
 mirrors the contract on tree-sitter-scala: top-level objects, classes,
 traits and type aliases plus Scala-3 top-level defs, and the direct defs
 of top-level types — nested and local declarations stay out, and a def

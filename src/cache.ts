@@ -26,9 +26,10 @@ export interface CacheData {
    * applies the Java receiver-type rule (#41) — earlier caches hold
    * member-call claims minted through JDK/library receiver names; v11
    * adds Rust extraction and its qualified-call refs — earlier caches
-   * do not index `.rs` files at all).
+   * do not index `.rs` files at all; v12 preserves whitespace inside
+   * literal nodes (#48) — earlier caches collapsed string runs).
    */
-  version: 11;
+  version: 12;
   files: Record<string, { hash: string; symbols: SymbolRecord[]; refs: FileRefs }>;
 }
 
@@ -52,7 +53,7 @@ export async function scan(
     ignore: config.exclude,
     dot: false,
   });
-  const cache: CacheData = { version: 11, files: {} };
+  const cache: CacheData = { version: 12, files: {} };
   for (const raw of files.sort()) {
     const rel = toPosix(raw);
     const extractor = extractorForFile(rel);
@@ -82,7 +83,17 @@ export function loadCache(root: string): CacheData | undefined {
   const file = path.join(root, CACHE_FILE);
   if (!existsSync(file)) return undefined;
   const parsed = JSON.parse(readFileSync(file, 'utf8')) as CacheData;
-  if (parsed.version !== 11) return undefined; // foreign algorithm: rebuild
+  if (parsed.version !== 12) return undefined; // foreign algorithm: rebuild
+  return parsed;
+}
+
+/** Load an explicit reusable Ripple baseline; a report must never silently ignore a missing one. */
+export function loadCacheFile(file: string): CacheData {
+  if (!existsSync(file)) throw new Error(`baseline cache is missing: ${file}`);
+  const parsed = JSON.parse(readFileSync(file, 'utf8')) as CacheData;
+  if (parsed.version !== 12) {
+    throw new Error(`baseline cache has unsupported version ${parsed.version}: ${file}`);
+  }
   return parsed;
 }
 

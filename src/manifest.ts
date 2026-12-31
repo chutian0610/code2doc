@@ -78,6 +78,15 @@ export function loadManifest(root: string, docRoot: string): Manifest | undefine
   return JSON.parse(readFileSync(file, 'utf8')) as Manifest;
 }
 
+/** A required manifest is initialized repo content: losing it is a tool failure, not an empty tree. */
+export function requireManifest(root: string, docRoot: string): Manifest {
+  const file = manifestPath(root, docRoot);
+  if (!existsSync(file)) {
+    throw new Error(`manifest is missing: ${path.relative(root, file)}`);
+  }
+  return validateManifest(loadManifest(root, docRoot)!);
+}
+
 export function saveManifest(root: string, docRoot: string, manifest: Manifest): void {
   const file = manifestPath(root, docRoot);
   // The manifest is Operator-owned repo content: when the file's parsed

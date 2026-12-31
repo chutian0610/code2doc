@@ -3,7 +3,8 @@ import path from 'node:path';
 import { Language, Parser, Query, Node as SyntaxNode } from 'web-tree-sitter';
 import type { Tree } from 'web-tree-sitter';
 import { collectComments, fingerprintOf, spanOf } from './fingerprint.js';
-import type { CommentRange } from './fingerprint.js';
+import { collectLiterals } from './fingerprint.js';
+import type { CommentRange, LiteralRange } from './fingerprint.js';
 import type { Extractor, FileRefs, Span, SymbolKind, SymbolRecord } from './types.js';
 import { claimCollector, noRefs, refCollector, symbolId } from './types.js';
 
@@ -47,6 +48,7 @@ const QUERY = `
 
 /** Comment node shape of the TS/JS grammars. */
 const COMMENT_QUERY = `(comment) @comment`;
+const LITERAL_TYPES = ['string', 'template_string', 'regex'];
 
 /**
  * Call-ref sites per ADR-0004: bare calls by name, `new`,
@@ -145,6 +147,7 @@ function makeRecord(
   file: string,
   visibility: 'public' | 'internal',
   comments: CommentRange[],
+  literals: LiteralRange[],
 ): SymbolRecord {
   const sigStart = shape.signatureStart(decl);
   const signature: Span = {
@@ -161,7 +164,7 @@ function makeRecord(
     signature,
     body,
     visibility,
-    fingerprint: fingerprintOf(code, signature, body, comments),
+    fingerprint: fingerprintOf(code, signature, body, comments, literals),
   };
 }
 
@@ -350,6 +353,7 @@ export function createTsExtractor(): Extractor {
       if (!tree) return [];
       const query = new Query(language, QUERY);
       const comments = collectComments(language, tree, COMMENT_QUERY);
+      const literals = collectLiterals(tree, LITERAL_TYPES);
 
       const records: SymbolRecord[] = [];
       for (const { captures } of query.matches(tree.rootNode)) {
@@ -362,7 +366,7 @@ export function createTsExtractor(): Extractor {
         if (!shape) continue;
         const name = code.slice(nameNode.startIndex, nameNode.endIndex);
         const visibility = decl.parent?.type === 'export_statement' ? 'public' : 'internal';
-        records.push(makeRecord(code, decl, shape, name, file, visibility, comments));
+        records.push(makeRecord(code, decl, shape, name, file, visibility, comments, literals));
       }
       return records;
     },

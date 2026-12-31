@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Language, Parser, Query, Node as SyntaxNode } from 'web-tree-sitter';
 import type { Tree } from 'web-tree-sitter';
-import { collectComments, fingerprintOf, spanOf } from './fingerprint.js';
-import type { CommentRange } from './fingerprint.js';
+import { collectComments, collectLiterals, fingerprintOf, spanOf } from './fingerprint.js';
+import type { CommentRange, LiteralRange } from './fingerprint.js';
 import type { Extractor, FileRefs, ImportBinding, Span, SymbolKind, SymbolRecord } from './types.js';
 import { noRefs, refCollector, symbolId } from './types.js';
 
@@ -68,6 +68,7 @@ const TYPE_QUERY = `
 
 /** Comment node shapes of the Rust grammar. */
 const COMMENT_QUERY = `[(line_comment) (block_comment)] @comment`;
+const LITERAL_TYPES = ['string_literal', 'raw_string_literal', 'char_literal'];
 
 /** Whole use declarations — the path selector shapes are decoded here. */
 const IMPORT_QUERY = `(use_declaration) @use`;
@@ -342,6 +343,7 @@ function makeRecord(
   name: string,
   file: string,
   comments: CommentRange[],
+  literals: LiteralRange[],
 ): SymbolRecord {
   const bodyNode = decl.childForFieldName('body');
   const signature: Span = {
@@ -358,7 +360,7 @@ function makeRecord(
     signature,
     body,
     visibility: visibilityOf(decl),
-    fingerprint: fingerprintOf(code, signature, body, comments),
+    fingerprint: fingerprintOf(code, signature, body, comments, literals),
   };
 }
 
@@ -371,6 +373,7 @@ export function createRustExtractor(): Extractor {
       if (!tree) return [];
       const query = new Query(language, QUERY);
       const comments = collectComments(language, tree, COMMENT_QUERY);
+      const literals = collectLiterals(tree, LITERAL_TYPES);
 
       const records: SymbolRecord[] = [];
       for (const { captures } of query.matches(tree.rootNode)) {
@@ -380,7 +383,7 @@ export function createRustExtractor(): Extractor {
         if (!isTopLevel(decl) && !isMethodOfTopLevelImpl(decl)) continue;
 
         const name = code.slice(nameNode.startIndex, nameNode.endIndex);
-        records.push(makeRecord(code, decl, name, file, comments));
+        records.push(makeRecord(code, decl, name, file, comments, literals));
       }
       return records;
     },

@@ -204,6 +204,17 @@ ${BASE}`);
     expect(spaced.fingerprint).not.toEqual(base.fingerprint);
   });
 
+  it('preserves whitespace runs inside string literals (#48)', async () => {
+    const base = await extractGreet(BASE);
+    const spaced = await extractGreet(`object Greeter {
+  def greet(name: String): String = {
+    "hello  " + name
+  }
+}
+`);
+    expect(spaced.fingerprint).not.toEqual(base.fingerprint);
+  });
+
   it('still signals drift when the body changes and broken when the signature changes', async () => {
     const base = await extractGreet(BASE);
     const drifted = await extractGreet(`object Greeter {

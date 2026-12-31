@@ -194,6 +194,25 @@ ${BASE}`;
     expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
   });
 
+  it('preserves whitespace runs inside string literals (#48)', async () => {
+    const edited = `export function greet(name: string): string {
+  return 'hello  ' + name;
+}
+`;
+    const [a, b] = await Promise.all([extractOne(BASE), extractOne(edited)]);
+    expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
+  });
+
+  it('preserves whitespace runs inside template literals (#48)', async () => {
+    const base = `export function greet(name: string): string {
+  return \`hello  \${name}\`;
+}
+`;
+    const edited = base.replace('hello  ', 'hello   ');
+    const [a, b] = await Promise.all([extractOne(base), extractOne(edited)]);
+    expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
+  });
+
   it('still changes when the body actually changes', async () => {
     const edited = `export function greet(name: string): string {
   return 'hi ' + name;

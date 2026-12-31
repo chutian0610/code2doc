@@ -21,7 +21,7 @@ async function main(argv: string[]): Promise<number> {
       return runRefresh(process.cwd(), rest);
     default:
       console.error(
-        'usage: code2doc <init> | code2doc status [--json] [--fail-on <classes>] | code2doc refresh [--json]',
+        'usage: code2doc <init> | code2doc status [--json] [--fail-on <classes>] [--baseline <cache>] | code2doc refresh [--json]',
       );
       return EXIT_FAILURE;
   }

@@ -87,6 +87,7 @@ interface AnchorShape {
 interface ReportShape {
   pages: { path: string; state: string; anchors: AnchorShape[] }[];
   summary: { broken: number; drift: number; ripple: number; missing: number };
+  rippleBaseline: { available: boolean; source: string; path?: string };
 }
 
 const page = (r: ReportShape, p: string) => r.pages.find((x) => x.path === p)!;
@@ -105,6 +106,7 @@ describe('code2doc ripple (V2-1)', () => {
     expect(code).toBe(1); // ripple-only tier, shared with drift
 
     const report = JSON.parse(stdout) as ReportShape;
+    expect(report.rippleBaseline).toEqual({ available: true, source: 'previous status' });
     // the flow page anchors only `a`: its state is ripple, nothing worse
     expect(page(report, 'flows/chain.md').state).toBe('ripple');
     expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 1, missing: 0 });
@@ -117,6 +119,38 @@ describe('code2doc ripple (V2-1)', () => {
     ]);
     // the module page sees the direct drift on helper, which outranks a's ripple
     expect(anchor(report, 'modules/chain.md', 'src/helper.ts#helper').state).toBe('drift');
+  });
+
+  it('an explicit baseline survives cache advancement across retries (#49)', () => {
+    const pages = setup();
+    declarePages(pages.dir, [{ path: 'flows/chain.md', type: 'flow' }]);
+    const baselinePath = '.code2doc/baseline.json';
+    writeFileSync(
+      path.join(pages.dir, baselinePath),
+      readFileSync(path.join(pages.dir, '.code2doc', 'cache.json'), 'utf8'),
+      'utf8',
+    );
+    editHelper(pages.dir, HELPER_DRIFT);
+
+    const first = JSON.parse(
+      run(['status', '--json', '--baseline', baselinePath], pages.dir).stdout,
+    ) as ReportShape;
+    expect(first.rippleBaseline).toEqual({
+      available: true,
+      source: 'explicit baseline',
+      path: baselinePath,
+    });
+    expect(first.summary.ripple).toBe(1);
+
+    const retry = JSON.parse(
+      run(['status', '--json', '--baseline', baselinePath], pages.dir).stdout,
+    ) as ReportShape;
+    expect(retry.summary.ripple).toBe(1);
+    expect(run(['status', '--json', '--baseline', baselinePath], pages.dir).code).toBe(1);
+
+    const missing = run(['status', '--json', '--baseline', 'missing-cache.json'], pages.dir);
+    expect(missing.code).toBe(3);
+    expect(missing.stderr).toMatch(/baseline cache is missing/);
   });
 
   it('the human table has a ripple row and the drill-down names symbol and state', () => {
@@ -211,7 +245,7 @@ describe('code2doc ripple (V2-1)', () => {
     expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 0 });
 
     const rebuilt = JSON.parse(readFileSync(cacheFile, 'utf8'));
-    expect(rebuilt.version).toBe(11);
+    expect(rebuilt.version).toBe(12);
   });
 });
 

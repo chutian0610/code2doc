@@ -4,9 +4,9 @@
 Java back end, do the different languages' docs connect?"*
 
 Yes at the document level, no at the call-edge level. The index is one
-repository-wide cache: [scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.54fe281716e5b76f")
+repository-wide cache: [scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.65cb22a37f9952c3")
 routes every included file to an extractor and stores all symbols and
-refs in one [CacheData](../../src/cache.ts "c2d:src/cache.ts#CacheData:6c70c27ba5ea23d1.6c70c27ba5ea23d1"),
+refs in one [CacheData](../../src/cache.ts "c2d:src/cache.ts#CacheData:dbe936632a0c3cef.dbe936632a0c3cef"),
 while [parseAnchors](../../src/anchors.ts "c2d:src/anchors.ts#parseAnchors:f0531fdb78295467.43fd96a4cb258eb7")
 and [checkAnchor](../../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:f32562f5b831fb30.021c2c52dc1e1724")
 verify each `c2d:` payload by file and name, with no language predicate.

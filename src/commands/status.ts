@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { anchorVerdict, checkAnchor, parseAnchors, renameCandidates, worse } from '../anchors.js';
 import type { AnchorReason, AnchorState } from '../anchors.js';
-import { allSymbols } from '../cache.js';
+import { allSymbols, loadCacheFile } from '../cache.js';
 import type { CacheData } from '../cache.js';
 import { CACHE_DIR } from '../config.js';
 import { checkDocLink, parseDocLinks } from '../links.js';
 import type { LinkReason, LinkState } from '../links.js';
-import { loadManifest, emptyManifest, validateManifest } from '../manifest.js';
+import { requireManifest } from '../manifest.js';
 import type { PageEntry, PageType } from '../manifest.js';
 import { dirOf, normalizeModuleDir } from '../paths.js';
 import { symbolId } from '../extractor/types.js';
@@ -72,6 +72,7 @@ export interface StatusReport {
   pages: PageReport[];
   /** broken/drift/ripple count pages (worst state); missing counts symbols. */
   summary: { broken: number; drift: number; ripple: number; missing: number };
+  rippleBaseline: RippleBaselineReport;
   /**
    * Advisory when the running build predates its own sources — the report
    * may not describe the code it reads like. Pure advice, never a state or
@@ -79,6 +80,14 @@ export interface StatusReport {
    * apply (the published package ships without src/).
    */
   note?: string;
+}
+
+/** Whether Ripple had something to diff against, and where that snapshot came from. */
+export interface RippleBaselineReport {
+  available: boolean;
+  source: 'previous status' | 'explicit baseline' | 'none';
+  /** Present only for `explicit baseline`; as given on the command line. */
+  path?: string;
 }
 
 /** Worst state wins; the ladder itself is `worse`, defined once in anchors.ts. */
@@ -94,6 +103,7 @@ function worstState(states: PageState[]): PageState {
 const GATE_TIERS = { broken: 2, drift: 1, ripple: 1, missing: 2 } as const;
 type GateClass = keyof typeof GATE_TIERS;
 const GATE_CLASSES = Object.keys(GATE_TIERS) as GateClass[];
+const UNCHECKED_PAGE_NOTE = 'no anchor or doc link on this page — nothing was checked';
 
 /**
  * Parse `--fail-on <classes>` (comma-separated, space or `=` form; `all`
@@ -123,12 +133,39 @@ function parseFailOn(args: string[]): readonly GateClass[] {
 }
 
 /**
- * Exit tier from the summary, gated by --fail-on: only the selected classes
- * tier the run, at their GATE_TIERS ladder. The full gate (the default)
- * reproduces the historical exit tier exactly.
+ * Parse an optional reusable baseline cache. Explicit baselines stay
+ * fixed while `status` advances the working cache, so CI retries can
+ * compare the same snapshot repeatedly.
  */
-function exitTier(summary: StatusReport['summary'], gate: readonly GateClass[]): 0 | 1 | 2 {
-  return gate.reduce<number>((tier, c) => Math.max(tier, summary[c] > 0 ? GATE_TIERS[c] : 0), 0) as 0 | 1 | 2;
+function parseBaseline(args: string[]): string | undefined {
+  const tokens = args.filter((a) => a === '--baseline' || a.startsWith('--baseline='));
+  if (tokens.length === 0) return undefined;
+  if (tokens.length > 1) throw new Error('--baseline given more than once');
+  const value = tokens[0].startsWith('--baseline=')
+    ? tokens[0].slice('--baseline='.length)
+    : args[args.indexOf(tokens[0]) + 1];
+  if (!value) throw new Error('--baseline needs a cache file path');
+  return value;
+}
+
+/**
+ * Exit tier from the report, gated by --fail-on: only the selected classes
+ * tier the run, at their GATE_TIERS ladder. A selected drift/ripple finding
+ * can sit on a page whose worst state is more severe, so those classes also
+ * inspect anchors. The full gate (the default) reproduces the historical
+ * exit tier exactly.
+ */
+function exitTier(report: StatusReport, gate: readonly GateClass[]): 0 | 1 | 2 {
+  const hasFinding = (gateClass: GateClass): boolean => {
+    if (gateClass === 'drift' || gateClass === 'ripple') {
+      return (
+        report.summary[gateClass] > 0 ||
+        report.pages.some((page) => page.anchors.some((anchor) => anchor.state === gateClass))
+      );
+    }
+    return report.summary[gateClass] > 0;
+  };
+  return gate.reduce<number>((tier, c) => Math.max(tier, hasFinding(c) ? GATE_TIERS[c] : 0), 0) as 0 | 1 | 2;
 }
 
 /**
@@ -213,7 +250,7 @@ function reportPage(
   // rather than reporting it as accurate — the note is advice, never a state.
   const unchecked =
     anchors.length === 0 && links.length === 0 && !unindexed
-      ? 'no anchor or doc link on this page — nothing was checked'
+      ? UNCHECKED_PAGE_NOTE
       : undefined;
   const note = unindexed ?? unchecked;
   return {
@@ -277,11 +314,17 @@ function detailLines(report: StatusReport, docRoot: string): string[] {
 function summaryLine(report: StatusReport): string {
   const { broken, drift, ripple, missing } = report.summary;
   const total = report.pages.length;
-  const fresh = total - broken - drift - ripple;
+  const fresh = report.pages.filter((page) => page.state === 'fresh').length;
   if (total === 0) {
     return `0 pages, all accurate. Cache in ${CACHE_DIR}/, rebuildable at any time.`;
   }
   if (broken === 0 && drift === 0 && ripple === 0 && missing === 0) {
+    const unchecked = report.pages.filter(
+      (page) => page.note === UNCHECKED_PAGE_NOTE,
+    ).length;
+    if (unchecked > 0) {
+      return `${total} pages: applicable checks passed; ${unchecked} had nothing checked.`;
+    }
     return `${total} pages: all accurate.`;
   }
   // missing counts symbols, not pages: a page can be broken and still owe anchors
@@ -290,17 +333,34 @@ function summaryLine(report: StatusReport): string {
   return line;
 }
 
+function baselineLine(baseline: RippleBaselineReport): string {
+  if (baseline.source === 'explicit baseline') {
+    return `Ripple baseline: explicit baseline (${baseline.path}).`;
+  }
+  if (baseline.available) return 'Ripple baseline: previous status.';
+  return 'Ripple baseline: unavailable; Ripple is not evaluated on a first status.';
+}
+
 export async function runStatus(root: string, args: string[]): Promise<number> {
   const gate = parseFailOn(args);
-  requireKnownFlags(args, ['--fail-on'], ['--json']);
+  requireKnownFlags(args, ['--fail-on', '--baseline'], ['--json']);
   const json = args.includes('--json');
+  const baselinePath = parseBaseline(args);
   const { config, previous, cache } = await currentCache(root);
 
-  const baseline = buildBaseline(previous, cache);
+  const explicitBaseline = baselinePath
+    ? loadCacheFile(path.resolve(root, baselinePath))
+    : undefined;
+  const rippleBaseline = buildBaseline(explicitBaseline ?? previous, cache);
+  const baselineReport: RippleBaselineReport = explicitBaseline
+    ? { available: true, source: 'explicit baseline', path: baselinePath }
+    : previous
+      ? { available: true, source: 'previous status' }
+      : { available: false, source: 'none' };
 
-  const manifest = validateManifest(loadManifest(root, config.docRoot) ?? emptyManifest());
+  const manifest = requireManifest(root, config.docRoot);
   const pages = manifest.pages.map((entry) =>
-    reportPage(entry, root, config.docRoot, cache, baseline),
+    reportPage(entry, root, config.docRoot, cache, rippleBaseline),
   );
   const report: StatusReport = {
     pages,
@@ -310,6 +370,7 @@ export async function runStatus(root: string, args: string[]): Promise<number> {
       ripple: pages.filter((p) => p.state === 'ripple').length,
       missing: pages.reduce((count, page) => count + page.missing.length, 0),
     },
+    rippleBaseline: baselineReport,
     note: staleBuildNote(),
   };
 
@@ -321,10 +382,11 @@ export async function runStatus(root: string, args: string[]): Promise<number> {
       ...detailLines(report, config.docRoot),
       '',
       summaryLine(report),
+      baselineLine(report.rippleBaseline),
       ...(report.note ? [`→ ${report.note}`] : []),
     ]) {
       console.log(line);
     }
   }
-  return exitTier(report.summary, gate);
+  return exitTier(report, gate);
 }

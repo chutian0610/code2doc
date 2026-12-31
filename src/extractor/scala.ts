@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Language, Parser, Query, Node as SyntaxNode } from 'web-tree-sitter';
 import type { Tree } from 'web-tree-sitter';
-import { collectComments, fingerprintOf, spanOf } from './fingerprint.js';
-import type { CommentRange } from './fingerprint.js';
+import { collectComments, collectLiterals, fingerprintOf, spanOf } from './fingerprint.js';
+import type { CommentRange, LiteralRange } from './fingerprint.js';
 import type { Extractor, FileRefs, ImportBinding, Span, SymbolKind, SymbolRecord } from './types.js';
 import { noRefs, refCollector, symbolId } from './types.js';
 
@@ -87,6 +87,7 @@ const TYPE_QUERY = `
 
 /** Comment node shapes of the Scala grammar. */
 const COMMENT_QUERY = `[(comment) (block_comment)] @comment`;
+const LITERAL_TYPES = ['string', 'interpolated_string_expression', 'character_literal'];
 
 /** Whole import declarations — the selector shapes are decoded here, not in a query. */
 const IMPORT_QUERY = `(import_declaration) @import`;
@@ -400,6 +401,7 @@ function makeRecord(
   name: string,
   file: string,
   comments: CommentRange[],
+  literals: LiteralRange[],
 ): SymbolRecord {
   const bodyNode = decl.childForFieldName('body');
   const signature: Span = {
@@ -416,7 +418,7 @@ function makeRecord(
     signature,
     body,
     visibility: visibilityOf(decl),
-    fingerprint: fingerprintOf(code, signature, body, comments),
+    fingerprint: fingerprintOf(code, signature, body, comments, literals),
   };
 }
 
@@ -429,6 +431,7 @@ export function createScalaExtractor(): Extractor {
       if (!tree) return [];
       const query = new Query(language, QUERY);
       const comments = collectComments(language, tree, COMMENT_QUERY);
+      const literals = collectLiterals(tree, LITERAL_TYPES);
 
       const records: SymbolRecord[] = [];
       for (const { captures } of query.matches(tree.rootNode)) {
@@ -438,7 +441,7 @@ export function createScalaExtractor(): Extractor {
         if (!isTopLevel(decl) && !isDefOfTopLevelType(decl)) continue;
 
         const name = code.slice(nameNode.startIndex, nameNode.endIndex);
-        records.push(makeRecord(code, decl, name, file, comments));
+        records.push(makeRecord(code, decl, name, file, comments, literals));
       }
       return records;
     },

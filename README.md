@@ -8,8 +8,10 @@ Living documentation for codebases, kept by AI code agents.
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **code2doc** is a model-free CLI: an AI code agent maintains a small, typed
-doc tree for a codebase, and the tool guarantees nothing in it goes silently
-stale — every factual claim carries a machine-verifiable anchor to the code.
+doc tree for a codebase, and the tool guarantees that every anchored code
+claim stays traceable to the source span it signed. A fresh page means its
+applicable checks passed; prose correctness and completeness are separate
+concerns — only `module` pages enforce symbol coverage.
 Works with any coding agent.
 
 ## Quick start
@@ -60,7 +62,10 @@ tool checks it. Two design rules do most of the work:
 - Every factual claim carries an **anchor** — a plain markdown link
   whose title carries a **fingerprint** (two hashes: signature + body)
   of the symbol it points at. Humans click the link; the tool verifies
-  the fingerprint. An anchor looks like this in a page:
+  that the indexed span still matches the fingerprint. The anchor proves
+  traceability, not that the surrounding prose interprets the code
+  correctly — the agent or reviewer remains responsible for that. An
+  anchor looks like this in a page:
 
   ```markdown
   [runStatus](../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.165c5277f56aa760")
@@ -85,7 +90,7 @@ stands and reports:
 | -------- | -------------------------------------------------------------- | ----------------- |
 | Broken   | Anchored symbol gone, or its signature changed                 | Rewrite the claim |
 | Drift    | Symbol exists, signature same, body changed                    | Review; `code2doc refresh` if the claim still holds |
-| Ripple   | The anchor is fresh but a symbol it calls went stale since the last `status` | Follow `via` to the change; most ripples need nothing |
+| Ripple   | The anchor is fresh but a symbol it calls went stale since the selected baseline | Follow `via` to the change; most ripples need nothing |
 | Missing  | A module's public symbol with no anchor on its module page     | Document it       |
 
 When the code has moved, `status` prints the per-page table plus a
@@ -113,13 +118,21 @@ code2doc/modules/extractor.md (module)
 Doc-to-doc links are checked too: a page renamed without its inbound
 links is Broken, like any stale claim.
 
-Exit codes: `0` all accurate, `1` Drift or Ripple, `2` any Broken or
-Missing — so CI (or the agent itself) can gate on severity. `3` is
+Exit codes: `0` means the applicable checks passed, `1` Drift or Ripple,
+`2` any Broken or Missing — so CI (or the agent itself) can gate on
+severity; this is not a semantic fact-check of prose. `3` is
 reserved for tool failure, keeping report semantics unpolluted.
 `--fail-on <classes>` contracts the gate to the listed classes
 (`broken,drift,ripple,missing`, or `all` — the default): `status
 --fail-on broken` lets a young tree accumulate drift while CI still
 blocks on Broken claims.
+
+Ripple compares against a cache snapshot. By default that snapshot is
+the previous `status` in the same workspace, so `status` advances it and
+a retry can become green without another edit. Every report exposes
+`rippleBaseline`; use `status --baseline <cache.json>` to pin one cache
+for repeatable CI runs. A clean checkout needs an explicit baseline
+before Ripple can be evaluated.
 
 ## With an AI agent
 

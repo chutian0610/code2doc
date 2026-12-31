@@ -41,7 +41,7 @@ fingerprints.
 
 ## `status.ts` — the verification pass
 
-[runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.8241da30d99edad6") brings the cache to
+[runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.32bca9acd04947ea") brings the cache to
 current state, validates the manifest and reports every declared page:
 anchors verified (fresh ones additionally checked for **Ripple**), doc
 links existence-checked, module pages audited for uncovered public
@@ -61,7 +61,8 @@ default, keeps every class).
 - [AnchorReport](../../src/commands/status.ts "c2d:src/commands/status.ts#AnchorReport:a3986c4e45e7c303.a3986c4e45e7c303") — one anchor: symbol, state, reason, ripples, candidates, advisory note, line
 - [LinkReport](../../src/commands/status.ts "c2d:src/commands/status.ts#LinkReport:4942d478f8423140.4942d478f8423140") — one doc link: target, resolved path, state, reason, line
 - [PageReport](../../src/commands/status.ts "c2d:src/commands/status.ts#PageReport:1e2873ac1a19bd02.1e2873ac1a19bd02") — one page: anchors, links, missing symbols, optional note
-- [StatusReport](../../src/commands/status.ts "c2d:src/commands/status.ts#StatusReport:7f5fa48f16728cf7.7f5fa48f16728cf7") — pages plus the broken/drift/ripple/missing summary and the optional build-advisory note
+- [StatusReport](../../src/commands/status.ts "c2d:src/commands/status.ts#StatusReport:2d98c70fc8543fc9.2d98c70fc8543fc9") — pages plus the broken/drift/ripple/missing summary, Ripple baseline report and optional build-advisory note
+- [RippleBaselineReport](../../src/commands/status.ts "c2d:src/commands/status.ts#RippleBaselineReport:d3a25d420ac37c32.d3a25d420ac37c32") — whether Ripple had a baseline and whether it came from the previous status or an explicit cache
 
 The walk through a single check is a [flow](../flows/status-check.md);
 the machinery it calls lives in the [core module](core.md).

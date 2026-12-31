@@ -13,13 +13,13 @@ Two commands, dispatched by `src/cli.ts`:
 - [runInit](../src/commands/init.ts "c2d:src/commands/init.ts#runInit:b9a5aa6abd9d8b1c.3ba0878b736eb6b3") sets a repo up: config, an
   empty manifest, a doc-tree skeleton and a symbol index whose public
   symbols carry the fingerprints the Operator will anchor with.
-- [runStatus](../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.8241da30d99edad6") is the product: it
+- [runStatus](../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.32bca9acd04947ea") is the product: it
   re-indexes the code, checks every declared page and reports
   **Broken**, **Drift**, **Ripple** and **Missing** with exit codes
   0/1/2.
 
 The checking machinery lives in the [core module](modules/core.md):
-[scan](../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.54fe281716e5b76f") builds the symbol cache (file hashes gate
+[scan](../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.65cb22a37f9952c3") builds the symbol cache (file hashes gate
 re-parses), [checkAnchor](../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:f32562f5b831fb30.021c2c52dc1e1724") compares an
 anchor's fingerprint against the cache, and
 [validateManifest](../src/manifest.ts "c2d:src/manifest.ts#validateManifest:41444e9a05a7d3f9.c2e93e39bdb17239") guards the

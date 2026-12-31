@@ -108,6 +108,24 @@ describe('status --fail-on gate', () => {
     expect(run(['status', '--json', '--fail-on', 'missing'], dir).code).toBe(2);
   });
 
+  it('a page with drift and missing reports both classes independently (#46)', () => {
+    const dir = copyFixture(tsFixture, 'code2doc-gate-');
+    setupWithAnchor(dir);
+    declarePages(dir, [{ path: 'module.md', type: 'module', module: 'src' }]);
+    writeFileSync(
+      path.join(dir, 'src', 'greet.ts'),
+      `${GREET_DRIFTED}\n${GREETER}\n`,
+      'utf8',
+    ); // greet drifts; Greeter remains unanchored
+
+    const report = JSON.parse(run(['status', '--json'], dir).stdout);
+    // summary keeps worst-page semantics; the gate still sees the hidden drift finding
+    expect(report.summary).toMatchObject({ drift: 0, missing: expect.any(Number) });
+    expect(report.summary.missing).toBeGreaterThan(0);
+    expect(run(['status', '--json', '--fail-on', 'missing'], dir).code).toBe(2);
+    expect(run(['status', '--json', '--fail-on', 'drift'], dir).code).toBe(1);
+  });
+
   it('accepts the equals form (--fail-on=classes)', () => {
     const dir = copyFixture(tsFixture, 'code2doc-gate-');
     setupWithAnchor(dir);

@@ -8,9 +8,12 @@ description: Maintain a living, symbol-anchored doc tree for a codebase with the
 You are the **Operator**: the AI code agent that writes and maintains
 the docs. code2doc is model-free — it never writes a line of prose. It
 indexes the code's symbols and verifies the **anchors** you leave on
-factual claims. When the code moves, `status` names exactly which claims
+factual claims. That verification proves that a signed source span is
+unchanged; it does not judge whether your prose interprets the code
+correctly. When the code moves, `status` names exactly which claims
 broke, drifted or were never written. Your job is to keep that report
-green; the tool's job is to make staleness impossible to miss.
+green **and** keep the prose honest; the tool's job is to make
+staleness impossible to miss.
 
 The CLI is `code2doc` (run via `npx @chutian0610/code2doc` when not
 installed). Three commands: `init` (index + report), `status` (verify
@@ -38,7 +41,7 @@ imitable transcript of the whole loop ships with this skill — read
   **first declaration in file order**, whatever its visibility.
 - **Signals** — `Broken` (symbol gone or signature changed: rewrite the
   claim), `Drift` (body changed: review the claim), `Ripple` (the anchor
-  is fresh but a symbol it calls went stale since the last `status`:
+  is fresh but a symbol it calls went stale since the selected baseline:
   review the claim), `Missing` (a public symbol of a module with no
   anchor on its module page: document it). Doc-to-doc links are checked
   for target existence; a missing target is Broken.
@@ -112,7 +115,10 @@ code2doc status          # human table + drill-down
 code2doc status --json   # machine-readable, your entry point
 ```
 
-Exit codes: `0` all accurate, `1` Drift or Ripple, `2` any Broken or Missing.
+Exit codes: `0` applicable checks passed, `1` Drift or Ripple, `2` any
+Broken or Missing. `fresh` is not a semantic review: it means every
+anchor and link that exists still passes, and only `module` pages
+additionally enforce symbol coverage.
 One advisory rides outside the gate: `→ dist is older than src` (the
 report's top-level `note` in `--json`) means the running build predates
 its own sources — rebuild (`npm run build`) and re-run before trusting
@@ -122,11 +128,15 @@ derived state, ignored and rebuildable).
 
 ### 5. Maintain after code changes
 
-Run `status` before finishing any task that touched code. Prompt
-template when handing the task to the agent: *"Run `code2doc status`
-and clear the signals before you finish."* In CI, one step —
-`npx @chutian0610/code2doc status` — fails the build on any signal
-(`--fail-on <classes>` narrows the gate).
+Run `status` before finishing any task that touched code. The automatic
+Ripple baseline is the previous status cache; because `status` advances
+it, an immediate retry can become green. When Ripple is a required CI
+gate, copy the green cache (for example to `baseline.json`) and run
+`code2doc status --baseline baseline.json` with the same snapshot on
+every attempt. Prompt template when handing the task to the agent:
+*"Run `code2doc status` and clear the signals before you finish."* In
+CI, one step — `npx @chutian0610/code2doc status` — fails the build on
+any signal (`--fail-on <classes>` narrows the gate).
 
 - **Broken** — the claim is likely wrong. Rewrite it against the new
   code, then update the anchor's fingerprint (re-run `init` for the new
@@ -143,7 +153,7 @@ and clear the signals before you finish."* In CI, one step —
   `init`, because fingerprints signed by an older build are wrong
   data); if no, rewrite first.
 - **Ripple** — the anchored symbol itself is untouched, but something
-  it calls went stale since the last status. Review recommended, not a
+  it calls went stale since the selected baseline. Review recommended, not a
   rewrite: follow `via` to the stale callee named in the drill-down,
   read the change, then decide — most ripples end with refreshing
   nothing, because the claim never described the callee's behavior.
@@ -194,8 +204,10 @@ before analyzing code cold — load what the tree already knows:
 2. Read the manifest, then the pages relevant to the task: `overview`
    for structure, `howto` pages first among the rest — each is a
    question someone actually asked, answered and anchored.
-3. Trust fresh pages as verified context. For a stale page, read its
-   drill-down first and treat the flagged claims as unverified.
+3. Treat fresh pages as anchored context whose applicable checks passed;
+   verify their prose against the code before relying on an unsupported
+   interpretation. For a stale page, read its drill-down first and treat
+   the flagged claims as unverified.
 
 A fresh how-to is an answer that still holds — using it beats
 re-deriving it. When you answer a question the tree has no page for,

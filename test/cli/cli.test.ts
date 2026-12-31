@@ -101,6 +101,17 @@ describe('code2doc CLI', () => {
     expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0 });
   });
 
+  it('a lost manifest is a tool failure, not an empty project (#47)', () => {
+    const dir = copyFixture(tsFixture, 'code2doc-manifest-loss-');
+    run(['init'], dir);
+    rmSync(path.join(dir, 'code2doc', 'manifest.json'));
+
+    const { code, stdout, stderr } = run(['status', '--json'], dir);
+    expect(code).toBe(3);
+    expect(stdout).toBe('');
+    expect(stderr).toMatch(/manifest is missing: .*manifest\.json/);
+  });
+
   it('status prints a human-readable line when --json is absent', () => {
     const dir = copyFixture(tsFixture, 'code2doc-');
     run(['init'], dir);
@@ -131,6 +142,7 @@ describe('code2doc CLI', () => {
     const human = run(['status'], dir);
     expect(human.code).toBe(0);
     expect(human.stdout).toContain('nothing was checked');
+    expect(human.stdout).toContain('1 pages: applicable checks passed; 1 had nothing checked.');
   });
   it('status rebuilds the cache from scratch, with identical content, when it is missing', () => {
     const dir = copyFixture(tsFixture, 'code2doc-');
