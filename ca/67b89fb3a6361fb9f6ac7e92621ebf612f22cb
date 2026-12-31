@@ -1,0 +1,84 @@
+test/cli/gate-property.test.ts
+  s_80a86277586ce9::t_64953260a5d365 9-17,33-35,63-70
+  s_80a86277586ce9::t_20e5915fe58e03 155,179,192
+  s_80a86277586ce9::t_6019fbe1d307c5 71
+test/cli/anchors.test.ts
+  s_80a86277586ce9::t_853fecccd68d7b 122,152
+test/cli/pack.test.ts
+  s_80a86277586ce9::t_853fecccd68d7b 97
+test/cli/gate.test.ts
+  s_80a86277586ce9::t_706cbe1f12452f 129-151
+test/cli/dogfood.test.ts
+  s_80a86277586ce9::t_853fecccd68d7b 31
+README.md
+  s_80a86277586ce9::t_3f5fccbe7d273a 95,137-140
+test/cli/parity.test.ts
+  s_80a86277586ce9::t_853fecccd68d7b 294
+src/commands/status.ts
+  s_80a86277586ce9::t_67d0f28e889fe7 158,198-200,231-237
+  s_80a86277586ce9::t_5f364201f00a0b 149,154
+  s_80a86277586ce9::t_7bd03551601a9b 246
+  s_80a86277586ce9::t_33f584914a6fea 400,415,452-456
+  s_80a86277586ce9::t_4760578dc60a40 131-133
+  s_80a86277586ce9::t_e94b3a7c8d6fba 139
+  s_80a86277586ce9::t_d43261f27d2c7f 75-78,97-98,122,125-126,153,155-157
+  s_80a86277586ce9::t_bdbfe1f265f64c 238-239
+skills/code2doc-operator/SKILL.md
+  s_80a86277586ce9::t_3f5fccbe7d273a 122-123,142-144
+test/cli/cli.test.ts
+  s_80a86277586ce9::t_20e5915fe58e03 101,139
+test/cli/coverage.test.ts
+  s_80a86277586ce9::t_4d9eb2c5d136fe 106,130,163,199
+test/cli/ripple.test.ts
+  s_80a86277586ce9::t_4d9eb2c5d136fe 113,213,227,247,359
+code2doc/flows/status-check.md
+  s_80a86277586ce9::t_cc8f037771a00f 47-49,58-62
+  s_80a86277586ce9::t_f698510e890899 7
+code2doc/overview.md
+  s_80a86277586ce9::t_f698510e890899 16
+test/cli/perf.test.ts
+  s_80a86277586ce9::t_4edc4cd8a20ea9 172-173
+test/cli/tree.test.ts
+  s_80a86277586ce9::t_853fecccd68d7b 57
+code2doc/modules/commands.md
+  s_80a86277586ce9::t_f698510e890899 44,69-70
+  s_80a86277586ce9::t_79b795a8270e9b 67
+  s_80a86277586ce9::t_cc8f037771a00f 53-54,59-60
+  s_80a86277586ce9::t_2044f0dde26ad0 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "ca67b89fb3a6361fb9f6ac7e92621ebf612f22cb",
+  "prompts": {},
+  "sessions": {
+    "s_80a86277586ce9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca88-8eaa-71f2-8a37-b9f6455ca230",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2044f0dde26ad0": 6,
+    "t_20e5915fe58e03": 6,
+    "t_33f584914a6fea": 6,
+    "t_3f5fccbe7d273a": 6,
+    "t_4760578dc60a40": 6,
+    "t_4d9eb2c5d136fe": 6,
+    "t_4edc4cd8a20ea9": 6,
+    "t_5f364201f00a0b": 6,
+    "t_64953260a5d365": 6,
+    "t_67d0f28e889fe7": 6,
+    "t_706cbe1f12452f": 6,
+    "t_79b795a8270e9b": 6,
+    "t_7bd03551601a9b": 6,
+    "t_853fecccd68d7b": 6,
+    "t_cc8f037771a00f": 6,
+    "t_d43261f27d2c7f": 6,
+    "t_e94b3a7c8d6fba": 6,
+    "t_f698510e890899": 6
+  }
+}
