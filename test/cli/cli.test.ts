@@ -98,7 +98,7 @@ describe('code2doc CLI', () => {
     expect(code).toBe(0);
     const report = JSON.parse(stdout);
     expect(report.pages).toEqual([]);
-    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0 });
+    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0, unchecked: 1 });
   });
 
   it('a lost manifest is a tool failure, not an empty project (#47)', () => {
@@ -136,7 +136,7 @@ describe('code2doc CLI', () => {
     const report = JSON.parse(stdout);
     expect(report.pages[0].state).toBe('fresh');
     expect(report.pages[0].note).toMatch(/nothing was checked/);
-    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0 });
+    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0, unchecked: 1 });
 
     // the note reaches the human output too, and still does not gate
     const human = run(['status'], dir);

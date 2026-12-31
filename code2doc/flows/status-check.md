@@ -4,7 +4,7 @@ What happens between `code2doc status` and the exit code — one pass,
 anchored along the path it walks. (The same pipeline runs with `--json`;
 only the printing differs.)
 
-1. **Load config.** [runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.7e9902407bc1bc84")
+1. **Load config.** [runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.76e4d3b0dbd21f20")
    starts in [loadConfig](../../src/config.ts "c2d:src/config.ts#loadConfig:87899fbd6eb20c86.a928605a0e3983f7"); no config file is
    a tool failure ("run `code2doc init` first"), never a signal.
 
@@ -44,8 +44,9 @@ only the printing differs.)
    mapped directory with no anchor on the page (Missing), and a mapping
    to an unindexed directory is reported Broken rather than silently
    fresh. A page carrying neither an anchor nor a doc link had nothing
-   checked on it: it still reports fresh, but carries a note saying so.
-   A page's own state is the worst of all of the above.
+   checked on it: it still reports fresh, but carries a note saying so,
+   and `--fail-on unchecked` tiers it for CI (ADR-0009 §4). A page's
+   own state is the worst of all of the above.
 
 5. **Report and gate.** The table shows every page's state; details
    drill into each stale anchor (rippled ones naming the callee), broken
@@ -54,10 +55,11 @@ only the printing differs.)
    the gate: a build older than its own sources adds `→ dist is older
    than src` to the report — a report from an extractor that is not the
    code it reads like is advice to rebuild first, never a state. Exit
-   code: **0** all accurate, **1** Drift or Ripple, **2** any Broken or
-   Missing — automation gates on severity, humans read the table. The
-   summary counts findings per class (ADR-0009): a Drift hidden under a
-   Broken page still shows in the counts.
+   code: **0** all accurate, **1** Drift or Ripple, **2** any Broken,
+   Missing or (opt-in) Unchecked — automation gates on severity, humans
+   read the table. The summary counts findings per class (ADR-0009): a
+   Drift hidden under a Broken page still shows in the counts, and
+   `checks` reports how many anchors, links and pages were verified.
 
 The inputs to this flow come from [init](../modules/commands.md); the
 machinery is the [core module](../modules/core.md).

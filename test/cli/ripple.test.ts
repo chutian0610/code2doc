@@ -110,7 +110,7 @@ describe('code2doc ripple (V2-1)', () => {
     // the flow page anchors only `a`: its state is ripple, nothing worse
     expect(page(report, 'flows/chain.md').state).toBe('ripple');
     // summary counts findings: a ripples on both pages that anchor it, helper drifts once
-    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 2, missing: 0 });
+    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 2, missing: 0, unchecked: 0 });
 
     const a = anchor(report, 'flows/chain.md', 'src/chain.ts#a');
     expect(a.state).toBe('ripple');
@@ -210,7 +210,7 @@ describe('code2doc ripple (V2-1)', () => {
     const { code, stdout } = run(['status', '--json'], pages.dir);
     expect(code).toBe(1); // drift-only, as in v1
     const report = JSON.parse(stdout) as ReportShape;
-    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 0 });
+    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 0, unchecked: 0 });
     expect(anchor(report, 'flows/chain.md', 'src/chain.ts#a').state).toBe('fresh');
     expect(anchor(report, 'flows/chain.md', 'src/chain.ts#a').ripples).toEqual([]);
   });
@@ -224,7 +224,7 @@ describe('code2doc ripple (V2-1)', () => {
     expect(code).toBe(2); // the module page now misses a public export — v1 semantics
 
     const report = JSON.parse(stdout) as ReportShape;
-    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 1 }); // findings, not page states
+    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 1, unchecked: 0 }); // findings, not page states
     // helper itself did not move, so the caller stays fresh
     expect(anchor(report, 'flows/chain.md', 'src/chain.ts#a').state).toBe('fresh');
     expect(anchor(report, 'flows/chain.md', 'src/chain.ts#a').ripples).toEqual([]);
@@ -244,7 +244,7 @@ describe('code2doc ripple (V2-1)', () => {
     const { code, stdout } = run(['status', '--json'], pages.dir);
     expect(code).toBe(1); // drift-only: the forged baseline yields no ripples
     const report = JSON.parse(stdout) as ReportShape;
-    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 0 });
+    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 0, unchecked: 0 });
 
     const rebuilt = JSON.parse(readFileSync(cacheFile, 'utf8'));
     expect(rebuilt.version).toBe(currentVersion);
@@ -356,7 +356,7 @@ describe('code2doc ripple closure (V2-2)', () => {
     expect(code).toBe(1);
     const report = JSON.parse(stdout) as ReportShape;
     expect(page(report, 'flows/fanout.md').state).toBe('ripple');
-    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 3, missing: 0 }); // one finding per rippled anchor
+    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 3, missing: 0, unchecked: 0 }); // one finding per rippled anchor
     // --json keeps the full per-anchor list, one ripple each
     for (const name of ['one', 'two', 'three']) {
       const a = anchor(report, 'flows/fanout.md', `src/${name}.ts#uses${name}`);

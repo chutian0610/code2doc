@@ -126,6 +126,29 @@ describe('status --fail-on gate', () => {
     expect(run(['status', '--json', '--fail-on', 'drift'], dir).code).toBe(1);
   });
 
+  it('unchecked pages gate only when the class is listed (#54, ADR-0009 §4)', () => {
+    const dir = copyFixture(tsFixture, 'code2doc-gate-unchecked-');
+    run(['init'], dir);
+    writePage(dir, 'prose.md', '# prose\n\nNo claim, no link.\n');
+    declarePages(dir, [{ path: 'prose.md', type: 'howto' }]);
+
+    const report = JSON.parse(run(['status', '--json'], dir).stdout);
+    expect(report.summary.unchecked).toBe(1);
+    expect(report.checks).toEqual({ anchors: 0, docLinks: 0, pages: 1 });
+    expect(run(['status', '--json'], dir).code).toBe(0);
+    expect(run(['status', '--json', '--fail-on', 'unchecked'], dir).code).toBe(2);
+    expect(run(['status', '--json', '--fail-on', 'all,unchecked'], dir).code).toBe(2);
+  });
+
+  it('an empty manifest is unchecked, not accurate (#54)', () => {
+    const dir = copyFixture(tsFixture, 'code2doc-gate-empty-');
+    run(['init'], dir);
+
+    expect(run(['status', '--json'], dir).code).toBe(0);
+    expect(JSON.parse(run(['status', '--json'], dir).stdout).summary.unchecked).toBe(1);
+    expect(run(['status', '--json', '--fail-on', 'unchecked'], dir).code).toBe(2);
+  });
+
   it('accepts the equals form (--fail-on=classes)', () => {
     const dir = copyFixture(tsFixture, 'code2doc-gate-');
     setupWithAnchor(dir);

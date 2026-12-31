@@ -169,7 +169,8 @@ function timedRun(args: string[]): { code: number; stdout: string; ms: number } 
 
 function expectAllFresh(stdout: string): void {
   const report = JSON.parse(stdout);
-  expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0 });
+  // the fixture's overview page carries no claims, so it reports unchecked (ADR-0009 §4)
+  expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 0, unchecked: 1 });
 }
 
 describe('code2doc performance acceptance (T7)', () => {

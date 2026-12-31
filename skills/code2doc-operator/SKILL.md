@@ -119,7 +119,8 @@ code2doc status --json   # machine-readable, your entry point
 ```
 
 Exit codes: `0` applicable checks passed, `1` Drift or Ripple, `2` any
-Broken or Missing. `fresh` is not a semantic review: it means every
+Broken or Missing (or Unchecked, when gated with `--fail-on unchecked`).
+`fresh` is not a semantic review: it means every
 anchor and link that exists still passes, and only `module` pages
 additionally enforce symbol coverage.
 One advisory rides outside the gate: `→ dist is older than src` (the
@@ -138,8 +139,9 @@ gate, copy the green cache (for example to `baseline.json`) and run
 `code2doc status --baseline baseline.json` with the same snapshot on
 every attempt. Prompt template when handing the task to the agent:
 *"Run `code2doc status` and clear the signals before you finish."* In
-CI, one step — `npx @chutian0610/code2doc status` — fails the build on
-any signal (`--fail-on <classes>` narrows the gate).
+CI, one step — `npx @chutian0610/code2doc status --fail-on
+all,unchecked` — fails the build on any signal and on pages where
+nothing was checked (`--fail-on <classes>` narrows the gate).
 
 - **Broken** — the claim is likely wrong. Rewrite it against the new
   code, then update the anchor's fingerprint (re-run `init` for the new

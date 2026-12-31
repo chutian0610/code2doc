@@ -72,8 +72,10 @@ export interface PageReport {
 
 export interface StatusReport {
   pages: PageReport[];
-  /** Finding counts per class — every stale anchor, broken doc link and missing symbol, never pages. */
-  summary: { broken: number; drift: number; ripple: number; missing: number };
+  /** Finding counts per class — every stale anchor, broken doc link, missing symbol and unchecked page, never pages. */
+  summary: { broken: number; drift: number; ripple: number; missing: number; unchecked: number };
+  /** How many checks ran (ADR-0009 §4): anchors and doc links verified, pages opened. */
+  checks: { anchors: number; docLinks: number; pages: number };
   rippleBaseline: RippleBaselineReport;
   /**
    * Advisory when the running build predates its own sources — the report
@@ -92,8 +94,8 @@ export interface RippleBaselineReport {
   path?: string;
 }
 
-/** The class of one check result; `missing` is the coverage signal, the rest are staleness. */
-export type FindingClass = 'broken' | 'drift' | 'ripple' | 'missing';
+/** The class of one check result; `missing` is the coverage signal, `unchecked` the no-check signal. */
+export type FindingClass = 'broken' | 'drift' | 'ripple' | 'missing' | 'unchecked';
 
 /** One atomic check result. Page state, summary counts and the exit tier all derive from the flat list. */
 export interface Finding {
@@ -117,21 +119,24 @@ function worstState(states: PageState[]): PageState {
  * the historical ladder. One map is the single source for the class list,
  * the valid-values text and the tier comparison.
  */
-const GATE_TIERS = { broken: 2, drift: 1, ripple: 1, missing: 2 } as const;
+const GATE_TIERS = { broken: 2, drift: 1, ripple: 1, missing: 2, unchecked: 2 } as const;
 type GateClass = FindingClass;
 const GATE_CLASSES = Object.keys(GATE_TIERS) as GateClass[];
+/** `all` and the default gate keep the four historical classes; `unchecked` joins only when listed (ADR-0009 §4). */
+const HISTORICAL_CLASSES: GateClass[] = ['broken', 'drift', 'ripple', 'missing'];
 const UNCHECKED_PAGE_NOTE = 'no anchor or doc link on this page — nothing was checked';
 
 /**
  * Parse `--fail-on <classes>` (comma-separated, space or `=` form; `all`
- * expands). Absent flag → every class: the default gate is exactly the
- * historical exit tier. A malformed flag is a tool failure, not a report
+ * expands to the four historical classes, unioning explicit extras like
+ * `unchecked`). Absent flag → the four historical classes: the default gate
+ * is exactly the historical exit tier. A malformed flag is a tool failure, not a report
  * state — a silently ignored contraction would gate nothing while
  * claiming to.
  */
 function parseFailOn(args: string[]): readonly GateClass[] {
   const tokens = args.filter((a) => a === '--fail-on' || a.startsWith('--fail-on='));
-  if (tokens.length === 0) return GATE_CLASSES;
+  if (tokens.length === 0) return HISTORICAL_CLASSES;
   if (tokens.length > 1) throw new Error('--fail-on given more than once');
   const raw = tokens[0].startsWith('--fail-on=')
     ? tokens[0].slice('--fail-on='.length)
@@ -140,11 +145,16 @@ function parseFailOn(args: string[]): readonly GateClass[] {
   if (classes.length === 0) {
     throw new Error(`--fail-on needs classes: ${GATE_CLASSES.join(', ')} (or all)`);
   }
-  if (classes.includes('all')) return GATE_CLASSES;
   for (const c of classes) {
-    if (!(GATE_CLASSES as readonly string[]).includes(c)) {
+    if (c !== 'all' && !(GATE_CLASSES as readonly string[]).includes(c)) {
       throw new Error(`unknown --fail-on class "${c}" (valid: ${GATE_CLASSES.join(', ')}, all)`);
     }
+  }
+  if (classes.includes('all')) {
+    const rest = classes.filter((c) => c !== 'all') as GateClass[];
+    const merged = [...HISTORICAL_CLASSES];
+    for (const c of rest) if (!merged.includes(c)) merged.push(c);
+    return merged;
   }
   return classes as GateClass[];
 }
@@ -185,6 +195,9 @@ export function exitTier(report: StatusReport, gate: readonly GateClass[]): 0 | 
  * is exactly what worst-page aggregation used to swallow (#46).
  */
 export function findingsOf(pages: readonly PageReport[]): Finding[] {
+  if (pages.length === 0) {
+    return [{ class: 'unchecked', page: '', subject: 'manifest', reason: 'no pages declared — nothing was checked' }];
+  }
   const findings: Finding[] = [];
   for (const page of pages) {
     for (const anchor of page.anchors) {
@@ -215,13 +228,22 @@ export function findingsOf(pages: readonly PageReport[]): Finding[] {
         reason: page.note ?? 'page state broken',
       });
     }
+    const pageHasFindings = findings.some((finding) => finding.page === page.path);
+    if (!pageHasFindings && page.anchors.length === 0 && page.links.length === 0) {
+      findings.push({
+        class: 'unchecked',
+        page: page.path,
+        subject: page.path,
+        reason: UNCHECKED_PAGE_NOTE,
+      });
+    }
   }
   return findings;
 }
 
 /** Summary counts as finding counts per class — the only aggregation before the gate. */
 export function findingSummary(findings: readonly Finding[]): StatusReport['summary'] {
-  const summary = { broken: 0, drift: 0, ripple: 0, missing: 0 };
+  const summary = { broken: 0, drift: 0, ripple: 0, missing: 0, unchecked: 0 };
   for (const finding of findings) summary[finding.class] += 1;
   return summary;
 }
@@ -375,16 +397,13 @@ function detailLines(report: StatusReport, docRoot: string): string[] {
 }
 
 function summaryLine(report: StatusReport): string {
-  const { broken, drift, ripple, missing } = report.summary;
+  const { broken, drift, ripple, missing, unchecked } = report.summary;
   const total = report.pages.length;
   const fresh = report.pages.filter((page) => page.state === 'fresh').length;
   if (total === 0) {
     return `0 pages: nothing was checked. Cache in ${CACHE_DIR}/, rebuildable at any time.`;
   }
   if (broken === 0 && drift === 0 && ripple === 0 && missing === 0) {
-    const unchecked = report.pages.filter(
-      (page) => page.note === UNCHECKED_PAGE_NOTE,
-    ).length;
     if (unchecked > 0) {
       return `${total} pages: applicable checks passed; ${unchecked} had nothing checked.`;
     }
@@ -393,6 +412,7 @@ function summaryLine(report: StatusReport): string {
   // missing counts symbols, not pages: a page can be broken and still owe anchors
   let line = `${total} pages: ${broken} broken, ${drift} drift, ${ripple} ripple, ${fresh} fresh.`;
   if (missing > 0) line += ` ${missing} missing symbols.`;
+  if (unchecked > 0) line += ` ${unchecked} unchecked.`;
   return line;
 }
 
@@ -429,6 +449,11 @@ export async function runStatus(root: string, args: string[]): Promise<number> {
   const report: StatusReport = {
     pages,
     summary: findingSummary(findings),
+    checks: {
+      anchors: pages.reduce((count, page) => count + page.anchors.length, 0),
+      docLinks: pages.reduce((count, page) => count + page.links.length, 0),
+      pages: pages.length,
+    },
     rippleBaseline: baselineReport,
     note: staleBuildNote(),
   };

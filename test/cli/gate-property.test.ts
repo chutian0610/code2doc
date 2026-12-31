@@ -6,9 +6,15 @@ import type { Finding, FindingClass, PageReport, StatusReport } from '../../src/
 import type { PageType } from '../../src/manifest.js';
 
 type Gate = readonly FindingClass[];
-const ALL_CLASSES: Gate = ['broken', 'drift', 'ripple', 'missing'];
-const TIERS: Record<FindingClass, 1 | 2> = { broken: 2, drift: 1, ripple: 1, missing: 2 };
-const SEVERITY: Record<FindingClass, AnchorState> = { broken: 'broken', missing: 'broken', drift: 'drift', ripple: 'ripple' };
+const ALL_CLASSES: Gate = ['broken', 'drift', 'ripple', 'missing', 'unchecked'];
+const TIERS: Record<FindingClass, 1 | 2> = { broken: 2, drift: 1, ripple: 1, missing: 2, unchecked: 2 };
+const SEVERITY: Record<FindingClass, AnchorState> = {
+  broken: 'broken',
+  missing: 'broken',
+  drift: 'drift',
+  ripple: 'ripple',
+  unchecked: 'fresh',
+};
 
 /** Deterministic PRNG: same seed, same reports, on every run. */
 function mulberry32(seed: number): () => number {
@@ -24,6 +30,9 @@ function mulberry32(seed: number): () => number {
 
 /** Independent flatten, written against the spec — the differential oracle for findingsOf. */
 function expectedFindings(pages: readonly PageReport[]): Finding[] {
+  if (pages.length === 0) {
+    return [{ class: 'unchecked', page: '', subject: 'manifest', reason: 'no pages declared — nothing was checked' }];
+  }
   const findings: Finding[] = [];
   for (const page of pages) {
     for (const anchor of page.anchors) {
@@ -50,6 +59,15 @@ function expectedFindings(pages: readonly PageReport[]): Finding[] {
     );
     if (page.state === 'broken' && !severed) {
       findings.push({ class: 'broken', page: page.path, subject: page.path, reason: page.note ?? 'page state broken' });
+    }
+    const pageHasFindings = findings.some((finding) => finding.page === page.path);
+    if (!pageHasFindings && page.anchors.length === 0 && page.links.length === 0) {
+      findings.push({
+        class: 'unchecked',
+        page: page.path,
+        subject: page.path,
+        reason: 'no anchor or doc link on this page — nothing was checked',
+      });
     }
   }
   return findings;
@@ -134,6 +152,7 @@ describe('the gate is a pure function of findings × gate (ADR-0009 §2)', () =>
         drift: oracle.filter((f) => f.class === 'drift').length,
         ripple: oracle.filter((f) => f.class === 'ripple').length,
         missing: oracle.filter((f) => f.class === 'missing').length,
+        unchecked: oracle.filter((f) => f.class === 'unchecked').length,
       });
       for (const gate of gateSubsets()) {
         const tier = gate.reduce((max, gateClass) =>
@@ -157,7 +176,7 @@ describe('the gate is a pure function of findings × gate (ADR-0009 §2)', () =>
     };
     const findings = findingsOf([page]);
     const report = asReport([page], findings);
-    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 1 });
+    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 1, unchecked: 0 });
     expect(exitTier(report, ['drift'])).toBe(1);
     expect(exitTier(report, ['missing'])).toBe(2);
     expect(exitTier(report, ALL_CLASSES)).toBe(2);
@@ -170,7 +189,7 @@ describe('the gate is a pure function of findings × gate (ADR-0009 §2)', () =>
     ];
     const findings = findingsOf(pages);
     const report = asReport(pages, findings);
-    expect(report.summary).toEqual({ broken: 2, drift: 0, ripple: 0, missing: 0 });
+    expect(report.summary).toEqual({ broken: 2, drift: 0, ripple: 0, missing: 0, unchecked: 0 });
     expect(exitTier(report, ALL_CLASSES)).toBe(2);
     expect(exitTier(report, ['missing'])).toBe(0);
   });

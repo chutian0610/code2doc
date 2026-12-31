@@ -92,6 +92,7 @@ stands and reports:
 | Drift    | Symbol exists, signature same, body changed                    | Review; `code2doc refresh` if the claim still holds |
 | Ripple   | The anchor is fresh but a symbol it calls went stale since the selected baseline | Follow `via` to the change; most ripples need nothing |
 | Missing  | A module's public symbol with no anchor on its module page     | Document it       |
+| Unchecked (opt-in) | No anchor and no doc link on the page — nothing was checked | Advisory by default; `--fail-on unchecked` tiers it for CI |
 
 When the code has moved, `status` prints the per-page table plus a
 drill-down with reasons and hints (illustrative — this repo's own tree
@@ -133,7 +134,10 @@ per page.
 `--fail-on <classes>` contracts the gate to the listed classes
 (`broken,drift,ripple,missing`, or `all` — the default): `status
 --fail-on broken` lets a young tree accumulate drift while CI still
-blocks on Broken claims.
+blocks on Broken claims. `unchecked` joins only when listed, so
+`status --fail-on all,unchecked` is the strict CI form that also fails
+on pages where nothing ran (ADR-0009). The report's `checks` counts
+how many anchors, doc links and pages were verified.
 
 Ripple compares against a cache snapshot. By default that snapshot is
 the previous `status` in the same workspace, so `status` advances it and
