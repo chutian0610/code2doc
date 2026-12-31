@@ -65,6 +65,18 @@ _Avoid_: data model, DB schema
 A page whose subject is the static arrangement of a system's parts, carried by a diagram (mermaid) with the prose it needs. It links to the pages it draws instead of anchoring symbols.
 _Avoid_: architecture diagram, map
 
+**Finding**:
+The atomic result of one check: a stale anchor (Broken or Drift), a broken doc link, a Missing symbol, a Ripple on a fresh anchor, or an Unchecked page. Page state, summary counts and the exit tier all derive from the flat finding list (ADR-0009).
+_Avoid_: issue, state (a signal names the class, a finding names the instance)
+
+**Gate**:
+The selection of finding classes that decide the exit code, chosen with `--fail-on` and defaulting to the four historical classes (broken, drift, ripple, missing). `unchecked` is opt-in (ADR-0009).
+_Avoid_: filter, threshold
+
+**Unchecked**:
+A page on which no check ran — no anchor and no doc link on it. Distinct from fresh: nothing was verified, so nothing is claimed. Advisory under the default gate (ADR-0008); `--fail-on unchecked` tiers it (ADR-0009).
+_Avoid_: empty page, accurate by vacuity
+
 **Ripple**:
 An indirect staleness signal: the anchored symbol's own fingerprint is unchanged, but a symbol it (transitively) calls went stale (Broken or Drift). Missing never propagates — it is a coverage signal, not a code change. Evidence weaker than Drift: review recommended, rewrite not implied.
 _Avoid_: indirect drift (dilutes Drift), cascade, secondhand
