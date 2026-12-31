@@ -41,7 +41,7 @@ fingerprints.
 
 ## `status.ts` — the verification pass
 
-[runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.32bca9acd04947ea") brings the cache to
+[runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.7e9902407bc1bc84") brings the cache to
 current state, validates the manifest and reports every declared page:
 anchors verified (fresh ones additionally checked for **Ripple**), doc
 links existence-checked, module pages audited for uncovered public
@@ -61,7 +61,12 @@ default, keeps every class).
 - [AnchorReport](../../src/commands/status.ts "c2d:src/commands/status.ts#AnchorReport:8f95274a700692b1.8f95274a700692b1") — one anchor: symbol, state, reason, ripples, candidates, advisory note, line
 - [LinkReport](../../src/commands/status.ts "c2d:src/commands/status.ts#LinkReport:4942d478f8423140.4942d478f8423140") — one doc link: target, resolved path, state, reason, line
 - [PageReport](../../src/commands/status.ts "c2d:src/commands/status.ts#PageReport:1e2873ac1a19bd02.1e2873ac1a19bd02") — one page: anchors, links, missing symbols, optional note
-- [StatusReport](../../src/commands/status.ts "c2d:src/commands/status.ts#StatusReport:2d98c70fc8543fc9.2d98c70fc8543fc9") — pages plus the broken/drift/ripple/missing summary, Ripple baseline report and optional build-advisory note
+- [StatusReport](../../src/commands/status.ts "c2d:src/commands/status.ts#StatusReport:2d98c70fc8543fc9.2d98c70fc8543fc9") — pages plus the finding-count summary (every stale anchor, broken link and missing symbol, never pages), Ripple baseline report and optional build-advisory note
+- [FindingClass](../../src/commands/status.ts "c2d:src/commands/status.ts#FindingClass:42da9d79b530d03f.42da9d79b530d03f") — the class of one check result: broken, drift, ripple, missing
+- [Finding](../../src/commands/status.ts "c2d:src/commands/status.ts#Finding:75f1b42042c54cb7.75f1b42042c54cb7") — one atomic check result: class, page, subject, reason, line
+- [findingsOf](../../src/commands/status.ts "c2d:src/commands/status.ts#findingsOf:f2e55398a7a3121a.078bc14b5e5b9100") — the flat finding list (ADR-0009 §2), including a page-level finding for structural failures
+- [findingSummary](../../src/commands/status.ts "c2d:src/commands/status.ts#findingSummary:402e6406de023cec.4fe52b692bcc61a7") — the summary as finding counts per class, the only aggregation before the gate
+- [exitTier](../../src/commands/status.ts "c2d:src/commands/status.ts#exitTier:c7da781eabcfa36e.8643d4acd1f39343") — exit tier as a pure function of the finding-count summary × gate
 - [RippleBaselineReport](../../src/commands/status.ts "c2d:src/commands/status.ts#RippleBaselineReport:d3a25d420ac37c32.d3a25d420ac37c32") — whether Ripple had a baseline and whether it came from the previous status or an explicit cache
 
 The walk through a single check is a [flow](../flows/status-check.md);

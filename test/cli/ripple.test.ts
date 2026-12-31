@@ -109,7 +109,8 @@ describe('code2doc ripple (V2-1)', () => {
     expect(report.rippleBaseline).toEqual({ available: true, source: 'previous status' });
     // the flow page anchors only `a`: its state is ripple, nothing worse
     expect(page(report, 'flows/chain.md').state).toBe('ripple');
-    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 1, missing: 0 });
+    // summary counts findings: a ripples on both pages that anchor it, helper drifts once
+    expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 2, missing: 0 });
 
     const a = anchor(report, 'flows/chain.md', 'src/chain.ts#a');
     expect(a.state).toBe('ripple');
@@ -164,7 +165,7 @@ describe('code2doc ripple (V2-1)', () => {
     expect(stdout).toContain('code2doc/flows/chain.md');
     expect(stdout).toContain('src/chain.ts#a — callee went stale');
     expect(stdout).toContain('src/helper.ts#helper drift');
-    expect(stdout).toContain('1 ripple');
+    expect(stdout).toContain('2 ripple'); // finding counts: a ripples on both pages that anchor it
   });
 
   it('a deleted callee ripples the caller broken; any direct broken still drives exit 2', () => {
@@ -223,7 +224,7 @@ describe('code2doc ripple (V2-1)', () => {
     expect(code).toBe(2); // the module page now misses a public export — v1 semantics
 
     const report = JSON.parse(stdout) as ReportShape;
-    expect(report.summary).toEqual({ broken: 1, drift: 0, ripple: 0, missing: 1 });
+    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 1 }); // findings, not page states
     // helper itself did not move, so the caller stays fresh
     expect(anchor(report, 'flows/chain.md', 'src/chain.ts#a').state).toBe('fresh');
     expect(anchor(report, 'flows/chain.md', 'src/chain.ts#a').ripples).toEqual([]);
@@ -355,7 +356,7 @@ describe('code2doc ripple closure (V2-2)', () => {
     expect(code).toBe(1);
     const report = JSON.parse(stdout) as ReportShape;
     expect(page(report, 'flows/fanout.md').state).toBe('ripple');
-    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 1, missing: 0 });
+    expect(report.summary).toEqual({ broken: 0, drift: 0, ripple: 3, missing: 0 }); // one finding per rippled anchor
     // --json keeps the full per-anchor list, one ripple each
     for (const name of ['one', 'two', 'three']) {
       const a = anchor(report, 'flows/fanout.md', `src/${name}.ts#uses${name}`);
@@ -365,7 +366,7 @@ describe('code2doc ripple closure (V2-2)', () => {
     }
   });
 
-  it('the human fan-out output is page-aggregated however many anchors ripple', () => {
+  it('the human fan-out output keeps one table row per page and counts every ripple finding', () => {
     const dir = fanoutRepo();
     expect(run(['status'], dir).code).toBe(0);
     editFanoutHelper(dir);
@@ -378,7 +379,7 @@ describe('code2doc ripple closure (V2-2)', () => {
       expect(human).toContain(`src/${name}.ts#uses${name} — callee went stale`);
       expect(human).toContain(`src/helper.ts#helper drift (via src/helper.ts#helper, 1 hop)`);
     }
-    expect(human).toContain('1 ripple');
+    expect(human).toContain('3 ripple');
   });
 });
 

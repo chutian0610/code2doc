@@ -72,7 +72,7 @@ export interface PageReport {
 
 export interface StatusReport {
   pages: PageReport[];
-  /** broken/drift/ripple count pages (worst state); missing counts symbols. */
+  /** Finding counts per class — every stale anchor, broken doc link and missing symbol, never pages. */
   summary: { broken: number; drift: number; ripple: number; missing: number };
   rippleBaseline: RippleBaselineReport;
   /**
@@ -92,6 +92,21 @@ export interface RippleBaselineReport {
   path?: string;
 }
 
+/** The class of one check result; `missing` is the coverage signal, the rest are staleness. */
+export type FindingClass = 'broken' | 'drift' | 'ripple' | 'missing';
+
+/** One atomic check result. Page state, summary counts and the exit tier all derive from the flat list. */
+export interface Finding {
+  class: FindingClass;
+  /** Path relative to docRoot, as declared in the manifest. */
+  page: string;
+  /** `file#name` for anchors and missing symbols, the link target for links, the page path for a structural failure. */
+  subject: string;
+  reason?: string;
+  /** 1-based line within the page, when the finding lives on a line. */
+  line?: number;
+}
+
 /** Worst state wins; the ladder itself is `worse`, defined once in anchors.ts. */
 function worstState(states: PageState[]): PageState {
   return states.reduce(worse, 'fresh');
@@ -103,7 +118,7 @@ function worstState(states: PageState[]): PageState {
  * the valid-values text and the tier comparison.
  */
 const GATE_TIERS = { broken: 2, drift: 1, ripple: 1, missing: 2 } as const;
-type GateClass = keyof typeof GATE_TIERS;
+type GateClass = FindingClass;
 const GATE_CLASSES = Object.keys(GATE_TIERS) as GateClass[];
 const UNCHECKED_PAGE_NOTE = 'no anchor or doc link on this page — nothing was checked';
 
@@ -152,22 +167,63 @@ function parseBaseline(args: string[]): string | undefined {
 
 /**
  * Exit tier from the report, gated by --fail-on: only the selected classes
- * tier the run, at their GATE_TIERS ladder. A selected drift/ripple finding
- * can sit on a page whose worst state is more severe, so those classes also
- * inspect anchors. The full gate (the default) reproduces the historical
- * exit tier exactly.
+ * tier the run, at their GATE_TIERS ladder. The summary holds finding counts
+ * (ADR-0009 §2), so a selected class tiers the run whenever one finding of
+ * that class exists — whatever else sits on the same page. The full gate
+ * (the default) reproduces the historical exit tier exactly.
  */
-function exitTier(report: StatusReport, gate: readonly GateClass[]): 0 | 1 | 2 {
-  const hasFinding = (gateClass: GateClass): boolean => {
-    if (gateClass === 'drift' || gateClass === 'ripple') {
-      return (
-        report.summary[gateClass] > 0 ||
-        report.pages.some((page) => page.anchors.some((anchor) => anchor.state === gateClass))
-      );
+export function exitTier(report: StatusReport, gate: readonly GateClass[]): 0 | 1 | 2 {
+  return gate.reduce<number>((tier, c) => Math.max(tier, report.summary[c] > 0 ? GATE_TIERS[c] : 0), 0) as 0 | 1 | 2;
+}
+
+/**
+ * The flat finding list (ADR-0009 §2): every stale anchor, broken doc link
+ * and missing symbol, one record each. A page whose state is broken without
+ * a broken or missing finding behind it is a structural failure (missing
+ * page file, unindexed module directory) — one page-level finding keeps the
+ * gate able to see it. Drift under a Broken page survives: the hidden anchor
+ * is exactly what worst-page aggregation used to swallow (#46).
+ */
+export function findingsOf(pages: readonly PageReport[]): Finding[] {
+  const findings: Finding[] = [];
+  for (const page of pages) {
+    for (const anchor of page.anchors) {
+      if (anchor.state === 'fresh') continue;
+      findings.push({
+        class: anchor.state,
+        page: page.path,
+        subject: anchor.symbol ?? anchor.target ?? anchor.reason,
+        reason: anchor.reason,
+        line: anchor.line,
+      });
     }
-    return report.summary[gateClass] > 0;
-  };
-  return gate.reduce<number>((tier, c) => Math.max(tier, hasFinding(c) ? GATE_TIERS[c] : 0), 0) as 0 | 1 | 2;
+    for (const link of page.links) {
+      if (link.state === 'fresh') continue;
+      findings.push({ class: 'broken', page: page.path, subject: link.target, reason: link.reason, line: link.line });
+    }
+    for (const symbol of page.missing) {
+      findings.push({ class: 'missing', page: page.path, subject: symbol, reason: 'no anchor on this page' });
+    }
+    const severityFinding = findings.some(
+      (finding) => finding.page === page.path && (finding.class === 'broken' || finding.class === 'missing'),
+    );
+    if (page.state === 'broken' && !severityFinding) {
+      findings.push({
+        class: 'broken',
+        page: page.path,
+        subject: page.path,
+        reason: page.note ?? 'page state broken',
+      });
+    }
+  }
+  return findings;
+}
+
+/** Summary counts as finding counts per class — the only aggregation before the gate. */
+export function findingSummary(findings: readonly Finding[]): StatusReport['summary'] {
+  const summary = { broken: 0, drift: 0, ripple: 0, missing: 0 };
+  for (const finding of findings) summary[finding.class] += 1;
+  return summary;
 }
 
 /**
@@ -369,14 +425,10 @@ export async function runStatus(root: string, args: string[]): Promise<number> {
   const pages = manifest.pages.map((entry) =>
     reportPage(entry, root, config.docRoot, cache, rippleBaseline),
   );
+  const findings = findingsOf(pages);
   const report: StatusReport = {
     pages,
-    summary: {
-      broken: pages.filter((p) => p.state === 'broken').length,
-      drift: pages.filter((p) => p.state === 'drift').length,
-      ripple: pages.filter((p) => p.state === 'ripple').length,
-      missing: pages.reduce((count, page) => count + page.missing.length, 0),
-    },
+    summary: findingSummary(findings),
     rippleBaseline: baselineReport,
     note: staleBuildNote(),
   };

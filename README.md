@@ -126,6 +126,10 @@ Exit codes: `0` means the applicable checks passed, `1` Drift or Ripple,
 `2` any Broken or Missing — so CI (or the agent itself) can gate on
 severity; this is not a semantic fact-check of prose. `3` is
 reserved for tool failure, keeping report semantics unpolluted.
+The summary counts findings — every stale anchor, broken doc link and
+missing symbol — so a Drift hidden under a page that also misses
+symbols still shows in the counts (ADR-0009); the table stays one row
+per page.
 `--fail-on <classes>` contracts the gate to the listed classes
 (`broken,drift,ripple,missing`, or `all` — the default): `status
 --fail-on broken` lets a young tree accumulate drift while CI still

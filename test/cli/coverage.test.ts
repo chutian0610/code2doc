@@ -102,7 +102,8 @@ describe('code2doc module coverage — the Missing signal (T4)', () => {
     expect([...page.missing].sort()).toEqual(
       ['abs', 'clamp', 'sum'].map((name) => `src/widgets/widgets.ts#${name}`),
     );
-    expect(JSON.parse(stdout).summary).toEqual({ broken: 1, drift: 0, ripple: 0, missing: 3 });
+    // summary counts findings (ADR-0009 §2): the page is broken, the findings are missing
+    expect(JSON.parse(stdout).summary).toEqual({ broken: 0, drift: 0, ripple: 0, missing: 3 });
   });
 
   it('the default output names the missing symbols and counts them in the summary', () => {

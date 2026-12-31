@@ -119,8 +119,8 @@ describe('status --fail-on gate', () => {
     ); // greet drifts; Greeter remains unanchored
 
     const report = JSON.parse(run(['status', '--json'], dir).stdout);
-    // summary keeps worst-page semantics; the gate still sees the hidden drift finding
-    expect(report.summary).toMatchObject({ drift: 0, missing: expect.any(Number) });
+    // summary counts findings, not pages: the drift hidden under the broken page shows up (#46, ADR-0009 §2)
+    expect(report.summary).toMatchObject({ drift: 1, missing: expect.any(Number) });
     expect(report.summary.missing).toBeGreaterThan(0);
     expect(run(['status', '--json', '--fail-on', 'missing'], dir).code).toBe(2);
     expect(run(['status', '--json', '--fail-on', 'drift'], dir).code).toBe(1);

@@ -4,7 +4,7 @@ What happens between `code2doc status` and the exit code — one pass,
 anchored along the path it walks. (The same pipeline runs with `--json`;
 only the printing differs.)
 
-1. **Load config.** [runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.32bca9acd04947ea")
+1. **Load config.** [runStatus](../../src/commands/status.ts "c2d:src/commands/status.ts#runStatus:0741c9365da1f37f.7e9902407bc1bc84")
    starts in [loadConfig](../../src/config.ts "c2d:src/config.ts#loadConfig:87899fbd6eb20c86.a928605a0e3983f7"); no config file is
    a tool failure ("run `code2doc init` first"), never a signal.
 
@@ -55,7 +55,9 @@ only the printing differs.)
    than src` to the report — a report from an extractor that is not the
    code it reads like is advice to rebuild first, never a state. Exit
    code: **0** all accurate, **1** Drift or Ripple, **2** any Broken or
-   Missing — automation gates on severity, humans read the table.
+   Missing — automation gates on severity, humans read the table. The
+   summary counts findings per class (ADR-0009): a Drift hidden under a
+   Broken page still shows in the counts.
 
 The inputs to this flow come from [init](../modules/commands.md); the
 machinery is the [core module](../modules/core.md).
