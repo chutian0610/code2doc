@@ -1,0 +1,34 @@
+test/extractor/property/normalization.test.ts
+  s_80a86277586ce9::t_ba1ad91fce5081 176-177
+  s_80a86277586ce9::t_5b8486f9aded67 278-279
+  s_80a86277586ce9::t_d8572a76378aff 1-175,186-277,280-309
+  s_80a86277586ce9::t_88d09b8f9e0a37 178-185
+docs/adr/0003-anchor-grammar.md
+  s_80a86277586ce9::t_718df2b0c66133 14-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "57c431b4626dbec125e0ed32e41d9a46de37ac50",
+  "prompts": {},
+  "sessions": {
+    "s_80a86277586ce9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca88-8eaa-71f2-8a37-b9f6455ca230",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5b8486f9aded67": 7,
+    "t_6c82df85059619": 7,
+    "t_718df2b0c66133": 7,
+    "t_88d09b8f9e0a37": 7,
+    "t_ba1ad91fce5081": 7,
+    "t_c2605c7b6947dc": 7,
+    "t_d8572a76378aff": 7,
+    "t_fe1cba5b73cd41": 7
+  }
+}
