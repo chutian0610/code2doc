@@ -1,0 +1,63 @@
+code2doc/flows/status-check.md
+  s_80a86277586ce9::t_1531ff93c8eb97 7
+  s_80a86277586ce9::t_abb857f3d1a796 32
+test/cli/perf.test.ts
+  s_80a86277586ce9::t_f27bfdfdbd4114 214-215
+src/cli.ts
+  s_80a86277586ce9::t_21e1a9ab4460f2 24
+test/cli/cli.test.ts
+  s_80a86277586ce9::t_5f055af8effac2 147,155,157
+code2doc/howtos/cross-language-boundaries.md
+  s_80a86277586ce9::t_098b5a8fb24659 23
+src/commands/status.ts
+  s_80a86277586ce9::t_5022ec20e6c55a 5,92,163-164,423,429,432,441,444-447
+  s_80a86277586ce9::t_f19249f3a4e191 443
+  s_80a86277586ce9::t_21e1a9ab4460f2 480
+code2doc/modules/commands.md
+  s_80a86277586ce9::t_1531ff93c8eb97 47
+  s_80a86277586ce9::t_abb857f3d1a796 6,8-11,75
+test/cli/ripple.test.ts
+  s_80a86277586ce9::t_cfdeea78b43b7b 109,125-131,133-145,171,178-189
+  s_80a86277586ce9::t_f27bfdfdbd4114 132,283
+  s_80a86277586ce9::t_6007c8ce44737d 278
+  s_80a86277586ce9::t_61c7058657502a 190
+skills/code2doc-operator/SKILL.md
+  s_80a86277586ce9::t_098b5a8fb24659 135-142
+code2doc/overview.md
+  s_80a86277586ce9::t_1531ff93c8eb97 16
+src/commands/common.ts
+  s_80a86277586ce9::t_99bb9fb8914d61 16-20,25-26,28,35
+README.md
+  s_80a86277586ce9::t_098b5a8fb24659 142-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "91546b6e7ed065ab2ba2244e93a0dc36dee00162",
+  "prompts": {},
+  "sessions": {
+    "s_80a86277586ce9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca88-8eaa-71f2-8a37-b9f6455ca230",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_098b5a8fb24659": 6,
+    "t_1531ff93c8eb97": 6,
+    "t_21e1a9ab4460f2": 6,
+    "t_33c4c330beb52a": 6,
+    "t_5022ec20e6c55a": 6,
+    "t_5f055af8effac2": 6,
+    "t_6007c8ce44737d": 6,
+    "t_99bb9fb8914d61": 6,
+    "t_abb857f3d1a796": 6,
+    "t_c6c5cf030916dc": 6,
+    "t_cfdeea78b43b7b": 6,
+    "t_f19249f3a4e191": 6,
+    "t_f27bfdfdbd4114": 6
+  }
+}
