@@ -323,7 +323,7 @@ function summaryLine(report: StatusReport): string {
   const total = report.pages.length;
   const fresh = report.pages.filter((page) => page.state === 'fresh').length;
   if (total === 0) {
-    return `0 pages, all accurate. Cache in ${CACHE_DIR}/, rebuildable at any time.`;
+    return `0 pages: nothing was checked. Cache in ${CACHE_DIR}/, rebuildable at any time.`;
   }
   if (broken === 0 && drift === 0 && ripple === 0 && missing === 0) {
     const unchecked = report.pages.filter(

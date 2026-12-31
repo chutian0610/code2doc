@@ -91,7 +91,7 @@ describe('code2doc CLI', () => {
     expect(report.filesScanned).toBe(2);
   });
 
-  it('status with no pages exits 0 and reports all-accurate (JSON)', () => {
+  it('status with no pages exits 0 with an empty report (JSON)', () => {
     const dir = copyFixture(tsFixture, 'code2doc-');
     run(['init'], dir);
     const { code, stdout } = run(['status', '--json'], dir);
@@ -118,7 +118,7 @@ describe('code2doc CLI', () => {
     const { code, stdout } = run(['status'], dir);
     expect(code).toBe(0);
     expect(stdout).toContain('0 pages');
-    expect(stdout).toContain('accurate');
+    expect(stdout).toContain('0 pages: nothing was checked.');
   });
 
   it('a page with nothing checkable reports fresh with a note, and the note never gates', () => {
