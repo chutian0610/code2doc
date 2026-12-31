@@ -1,0 +1,19 @@
+docs/adr/0009-green-requires-checks-that-ran.md
+  s_80a86277586ce9::t_b362e543141b99 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "244677de5a71395c3629f3b94f76e2234f2972f1",
+  "prompts": {},
+  "sessions": {
+    "s_80a86277586ce9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca88-8eaa-71f2-8a37-b9f6455ca230",
+        "model": "zcode/GLM-5.4"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  }
+}
