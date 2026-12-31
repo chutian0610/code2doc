@@ -1,0 +1,56 @@
+test/cli/coverage.test.ts
+  s_80a86277586ce9::t_ca9985737c9a47 105-106
+README.md
+  s_80a86277586ce9::t_df2726deea4630 129-132
+test/cli/gate.test.ts
+  s_80a86277586ce9::t_dae7adaa82fd1c 122-123
+src/commands/status.ts
+  s_80a86277586ce9::t_39c64121727d5c 75,95-109,170-173,176-185,187-198,200-226,428,431
+  s_80a86277586ce9::t_9f8db46c36aa64 121,175
+  s_80a86277586ce9::t_ec832180e875af 174
+code2doc/modules/commands.md
+  s_80a86277586ce9::t_4ef1f0bfe35865 44
+  s_80a86277586ce9::t_df2726deea4630 64
+  s_80a86277586ce9::t_5bffbbe881c670 65-69
+test/cli/gate-property.test.ts
+  s_80a86277586ce9::t_dc5bc6b0f0bdd5 1-177
+test/cli/ripple.test.ts
+  s_80a86277586ce9::t_e647eaa7dfd851 369,382
+  s_80a86277586ce9::t_58019fdb4145ce 112-113
+  s_80a86277586ce9::t_dae7adaa82fd1c 227
+  s_80a86277586ce9::t_ead73015cae92d 359
+  s_80a86277586ce9::t_b89ce4f1808367 168
+code2doc/flows/status-check.md
+  s_80a86277586ce9::t_df2726deea4630 58-60
+  s_80a86277586ce9::t_4ef1f0bfe35865 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "0457d43305cdd1195a093b6046a0fe6ad6973490",
+  "prompts": {},
+  "sessions": {
+    "s_80a86277586ce9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ca88-8eaa-71f2-8a37-b9f6455ca230",
+        "model": "zcode/GLM-5.3-Flash"
+      },
+      "human_author": "chutian0610 <victorchu0610@outlook.com>"
+    }
+  },
+  "trace_turns": {
+    "t_39c64121727d5c": 6,
+    "t_4ef1f0bfe35865": 6,
+    "t_58019fdb4145ce": 6,
+    "t_5bffbbe881c670": 6,
+    "t_9f8db46c36aa64": 6,
+    "t_b89ce4f1808367": 6,
+    "t_ca9985737c9a47": 6,
+    "t_dae7adaa82fd1c": 6,
+    "t_dc5bc6b0f0bdd5": 6,
+    "t_df2726deea4630": 6,
+    "t_e647eaa7dfd851": 6,
+    "t_ead73015cae92d": 6
+  }
+}
