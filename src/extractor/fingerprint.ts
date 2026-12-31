@@ -115,9 +115,11 @@ export function fingerprintOf(
   body: Span,
   comments: CommentRange[],
   literalRanges: LiteralRange[],
+  bodyStructure?: string,
 ): Fingerprint {
+  const bodyText = spanText(code, body.start, body.end, comments, literalRanges);
   return {
     signature: hash(spanText(code, signature.start, signature.end, comments, literalRanges)),
-    body: hash(spanText(code, body.start, body.end, comments, literalRanges)),
+    body: hash(bodyStructure === undefined ? bodyText : JSON.stringify([bodyText, bodyStructure])),
   };
 }

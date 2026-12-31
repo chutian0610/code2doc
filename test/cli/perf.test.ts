@@ -140,14 +140,14 @@ function writeAnchoredDocs(dir: string, symbols: Sym[], modules: string[]): void
   const pages: unknown[] = [{ path: 'overview.md', type: 'overview' }];
   for (const module of modules) {
     // module dirs live under src/ (`src/m0`); the page name is the bare dir
-    const name = `${module.split('/').pop()}.md`;
+    const page = `modules/${module.split('/').pop()}.md`;
     const anchored = symbols.filter((s) => s.file.startsWith(`${module}/`));
     writePage(
       dir,
-      `modules/${name}`,
-      [`# Module ${module}`, '', ...anchored.map((s) => `- ${anchorLink(s)}`), ''].join('\n'),
+      page,
+      [`# Module ${module}`, '', ...anchored.map((s) => `- ${anchorLink(s, page)}`), ''].join('\n'),
     );
-    pages.push({ path: `modules/${name}`, type: 'module', module });
+    pages.push({ path: page, type: 'module', module });
   }
   declarePages(dir, pages);
 }

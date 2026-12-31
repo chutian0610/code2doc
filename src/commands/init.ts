@@ -51,7 +51,8 @@ symbol's fingerprint (from the \`symbols\` array \`code2doc init\` prints):
 
 \`[greet](../src/greet.ts "c2d:src/greet.ts#greet:<signature>.<body>")\`
 
-The URL stays a normal, clickable markdown link for Readers.
+Write the source URL relative to the page so it opens the file named
+in the title. A malformed title or mismatched local URL is **broken**.
 \`code2doc status\` reads the title and verifies the fingerprint against the
 current code: signature changed or symbol gone → **broken**; body changed →
 **drift**; still matching → fresh.

@@ -88,7 +88,7 @@ stands and reports:
 
 | Signal   | Meaning                                                        | Action            |
 | -------- | -------------------------------------------------------------- | ----------------- |
-| Broken   | Anchored symbol gone, or its signature changed                 | Rewrite the claim |
+| Broken   | Symbol gone, signature changed, invalid anchor title, or local source link mismatch | Repair the anchor or review the claim |
 | Drift    | Symbol exists, signature same, body changed                    | Review; `code2doc refresh` if the claim still holds |
 | Ripple   | The anchor is fresh but a symbol it calls went stale since the selected baseline | Follow `via` to the change; most ripples need nothing |
 | Missing  | A module's public symbol with no anchor on its module page     | Document it       |
@@ -117,6 +117,10 @@ code2doc/modules/extractor.md (module)
 
 Doc-to-doc links are checked too: a page renamed without its inbound
 links is Broken, like any stale claim.
+
+For a source anchor, use a relative URL from the documentation page to
+the file named in the title. A line fragment such as `#L10` is optional.
+External HTTP(S) URLs retain fingerprint checks without network requests.
 
 Exit codes: `0` means the applicable checks passed, `1` Drift or Ripple,
 `2` any Broken or Missing — so CI (or the agent itself) can gate on

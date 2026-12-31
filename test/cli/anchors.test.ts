@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { anchorLink, buildCli, copyFixture, run, tsFixture } from './helpers.js';
+import { anchorLink, buildCli, copyFixture, repoRoot, run, tsFixture } from './helpers.js';
 import type { Sym } from './helpers.js';
 
 interface Page {
@@ -66,6 +66,40 @@ function greetSrc(greet: string): string {
 
 describe('code2doc anchor verification (T2)', () => {
   beforeAll(buildCli);
+
+  it('detects Python statements moving between blocks while ignoring a change in indent width', () => {
+    const fixture = path.join(repoRoot, 'test/fixtures/sample-python');
+    const dir = copyFixture(fixture, 'code2doc-anchor-python-');
+    const source = path.join(dir, 'src', 'choose.py');
+    writeFileSync(source, [
+      'def choose(flag):',
+      '    if flag:',
+      '        return "yes"',
+      '    return "no"',
+      '',
+    ].join('\n'));
+    setupWithPage(dir, ['choose']);
+    expect(run(['status'], dir).code).toBe(0);
+
+    const reformatted = [
+      'def choose(flag):',
+      '  if flag:',
+      '    return "yes"',
+      '  return "no"',
+      '',
+    ].join('\n');
+    writeFileSync(source, reformatted);
+    expect(run(['status'], dir).code).toBe(0);
+
+    writeFileSync(source, reformatted.replace('  return "no"', '    return "no"'));
+    const { code, stdout } = run(['status', '--json'], dir);
+    expect(code).toBe(1);
+    expect(pages(stdout)[0].anchors[0]).toMatchObject({
+      symbol: 'src/choose.py#choose',
+      state: 'drift',
+      reason: 'body changed',
+    });
+  });
 
   it('fresh: matching fingerprints exit 0, every anchor listed as fresh', () => {
     const dir = copyFixture(tsFixture, 'code2doc-anchor-');

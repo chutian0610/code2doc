@@ -36,12 +36,14 @@ counts for the Missing signal.
 ## `fingerprint.ts` — the parity machinery
 
 Two extractors hashing the same text the same way make anchor
-verification language-blind. [fingerprintOf](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#fingerprintOf:e0f8d4332a2f6a58.5978002afc175894")
+verification language-blind. [fingerprintOf](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#fingerprintOf:5bb0bb3d8699225d.084fa8e6f1e210ca")
 builds each hash input by cutting [CommentRange](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#CommentRange:5495c57a5d55d259.5495c57a5d55d259")s
 at AST granularity, preserving [LiteralRange](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#LiteralRange:1a8fd47f40bb29f0.1a8fd47f40bb29f0")
 source text verbatim, and collapsing whitespace only outside literals —
 comment-only and reflow edits stay fresh, while whitespace changes
-inside strings still drift. [spanOf](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#spanOf:999a07146b37a9e7.aa64b4be1098d0da")
+inside strings still drift. Python also supplies its parsed block
+structure so moving a statement between blocks changes the body
+fingerprint even when its text stays the same.
 [collectComments](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#collectComments:f449be6b93c12a65.f079062b817e55ce")
 gathers those ranges from a tree — the loop lives next to the cutting so
 collection cannot drift between adapters, while the query text stays with
@@ -113,7 +115,7 @@ name with an indexed file are not detected.
 
 ## `python.ts` — the third language
 
-[createPythonExtractor](../../src/extractor/python.ts "c2d:src/extractor/python.ts#createPythonExtractor:d00c18b05bf88627.6adbae18cd0874a2")
+[createPythonExtractor](../../src/extractor/python.ts "c2d:src/extractor/python.ts#createPythonExtractor:d00c18b05bf88627.dd230ae94754f24f")
 mirrors the contract on tree-sitter-python: module-level `def`/`class`
 targets plus UPPER_CASE assignments (the constants convention, kind:
 variable) are the symbols — methods, nested defs, `if`-guarded blocks

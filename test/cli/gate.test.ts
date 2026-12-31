@@ -83,7 +83,7 @@ describe('status --fail-on gate', () => {
       writeFileSync(path.join(dir, 'src', 'helper.ts'), HELPER_FRESH, 'utf8');
       const report = JSON.parse(run(['init'], dir).stdout);
       const a = report.symbols.find((s: Sym) => s.name === 'a');
-      writePage(dir, 'flows/chain.md', `# the chain\n\n- ${anchorLink(a)} is the entry\n`);
+      writePage(dir, 'flows/chain.md', `# the chain\n\n- ${anchorLink(a, 'flows/chain.md')} is the entry\n`);
       declarePages(dir, [{ path: 'flows/chain.md', type: 'flow' }]);
       writeFileSync(path.join(dir, 'src', 'helper.ts'), HELPER_DRIFT, 'utf8'); // body edit under a fresh anchor
       return dir;

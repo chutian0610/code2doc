@@ -9,6 +9,8 @@ import type { FileRefs, SymbolRecord } from './extractor/types.js';
 import { noRefs } from './extractor/types.js';
 import { toPosix } from './paths.js';
 
+const CACHE_VERSION = 13;
+
 /** Derived state: file hashes + extracted symbols + call refs. Rebuildable at any time. */
 export interface CacheData {
   /**
@@ -27,9 +29,9 @@ export interface CacheData {
    * member-call claims minted through JDK/library receiver names; v11
    * adds Rust extraction and its qualified-call refs — earlier caches
    * do not index `.rs` files at all; v12 preserves whitespace inside
-   * literal nodes (#48) — earlier caches collapsed string runs).
+   * literal nodes (#48); v13 includes Python block structure in body fingerprints.
    */
-  version: 12;
+  version: typeof CACHE_VERSION;
   files: Record<string, { hash: string; symbols: SymbolRecord[]; refs: FileRefs }>;
 }
 
@@ -53,7 +55,7 @@ export async function scan(
     ignore: config.exclude,
     dot: false,
   });
-  const cache: CacheData = { version: 12, files: {} };
+  const cache: CacheData = { version: CACHE_VERSION, files: {} };
   for (const raw of files.sort()) {
     const rel = toPosix(raw);
     const extractor = extractorForFile(rel);
@@ -83,7 +85,7 @@ export function loadCache(root: string): CacheData | undefined {
   const file = path.join(root, CACHE_FILE);
   if (!existsSync(file)) return undefined;
   const parsed = JSON.parse(readFileSync(file, 'utf8')) as CacheData;
-  if (parsed.version !== 12) return undefined; // foreign algorithm: rebuild
+  if (parsed.version !== CACHE_VERSION) return undefined; // foreign algorithm: rebuild
   return parsed;
 }
 
@@ -91,7 +93,7 @@ export function loadCache(root: string): CacheData | undefined {
 export function loadCacheFile(file: string): CacheData {
   if (!existsSync(file)) throw new Error(`baseline cache is missing: ${file}`);
   const parsed = JSON.parse(readFileSync(file, 'utf8')) as CacheData;
-  if (parsed.version !== 12) {
+  if (parsed.version !== CACHE_VERSION) {
     throw new Error(`baseline cache has unsupported version ${parsed.version}: ${file}`);
   }
   return parsed;

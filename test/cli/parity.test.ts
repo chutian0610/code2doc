@@ -391,6 +391,44 @@ function paritySuite(fx: ParityFixture): void {
 
 for (const fx of FIXTURES) paritySuite(fx);
 
+describe('the cross-language HTTP example', () => {
+  beforeAll(buildCli);
+
+  it('reports a changed client route as direct drift and keeps the Java endpoint fresh', () => {
+    const dir = copyFixture(FIXTURES[0].fixture, 'code2doc-http-example-');
+    const client = 'src/client.ts';
+    const endpoint = 'src/Endpoint.java';
+    const original = "export function greet() { return fetch('/api/greet'); }\n";
+    writeFileSync(path.join(dir, client), original);
+    writeFileSync(path.join(dir, endpoint), [
+      'public class Endpoint {',
+      '  @GetMapping("/api/greet")',
+      '  public String greet() { return "hello"; }',
+      '}',
+    ].join('\n'));
+    const { symbols } = JSON.parse(run(['init'], dir).stdout) as { symbols: Sym[] };
+    const anchors = [client, endpoint].map((file) =>
+      anchorLink(symbols.find((symbol) => symbol.file === file && symbol.name === 'greet')!),
+    );
+    writePage(dir, 'boundary.md', anchors.join('\n'));
+    declarePages(dir, [{ path: 'boundary.md', type: 'flow' }]);
+    expect(run(['status'], dir).code).toBe(0);
+
+    writeFileSync(path.join(dir, client), original.replace('/api/greet', '/api/greeting'));
+    const { code, stdout } = run(['status', '--json'], dir);
+    expect(code).toBe(1);
+    const reported = firstPage(stdout).anchors;
+    expect(reported).toMatchObject([
+      { symbol: 'src/client.ts#greet', state: 'drift', reason: 'body changed', ripples: [] },
+      { symbol: 'src/Endpoint.java#greet', state: 'fresh', reason: '', ripples: [] },
+    ]);
+
+    const guide = readFileSync(path.join(repoRoot, 'code2doc/howtos/cross-language-boundaries.md'), 'utf8');
+    const rows = reported.map(({ symbol, state }) => `| \`${symbol}\` | \`${state}\` |`);
+    expect(guide).toContain(rows.join('\n'));
+  });
+});
+
 /**
  * The ADR-0006 overload blind spot, end to end: an internal first
  * declaration ahead of a public one (Guice's Key.get shape). The init

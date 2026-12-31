@@ -59,8 +59,8 @@ function setup(): Pages {
   const symbols = report.symbols as Sym[];
   const a = symbols.find((s) => s.name === 'a')!;
   const helper = symbols.find((s) => s.name === 'helper')!;
-  writePage(dir, 'modules/chain.md', `# src module\n\n- ${anchorLink(a)} calls\n- ${anchorLink(helper)} answers\n`);
-  writePage(dir, 'flows/chain.md', `# the chain\n\n- ${anchorLink(a)} is the entry\n`);
+  writePage(dir, 'modules/chain.md', `# src module\n\n- ${anchorLink(a, 'modules/chain.md')} calls\n- ${anchorLink(helper, 'modules/chain.md')} answers\n`);
+  writePage(dir, 'flows/chain.md', `# the chain\n\n- ${anchorLink(a, 'flows/chain.md')} is the entry\n`);
   declarePages(dir, [
     { path: 'modules/chain.md', type: 'module', module: 'src' },
     { path: 'flows/chain.md', type: 'flow' },
@@ -191,7 +191,7 @@ describe('code2doc ripple (V2-1)', () => {
     const dir = chainRepo();
     const report = JSON.parse(run(['init'], dir).stdout);
     const a = (report.symbols as Sym[]).find((s) => s.name === 'a')!;
-    writePage(dir, 'flows/chain.md', `# the chain\n\n- ${anchorLink(a)} is the entry\n`);
+    writePage(dir, 'flows/chain.md', `# the chain\n\n- ${anchorLink(a, 'flows/chain.md')} is the entry\n`);
     declarePages(dir, [{ path: 'flows/chain.md', type: 'flow' }]);
     expect(run(['status'], dir).code).toBe(0);
     editHelper(dir, HELPER_DRIFT);
@@ -232,10 +232,11 @@ describe('code2doc ripple (V2-1)', () => {
   it('a foreign-version cache rebuilds instead of poisoning the baseline', () => {
     const pages = setup();
     greenBaseline(pages);
-    // forge a v6-era cache, as a checkout from before the member-call rework would carry
+    // Simulate upgrading while a cache from the previous algorithm is on disk.
     const cacheFile = path.join(pages.dir, '.code2doc', 'cache.json');
     const stale = JSON.parse(readFileSync(cacheFile, 'utf8'));
-    stale.version = 6;
+    const currentVersion = stale.version;
+    stale.version = currentVersion - 1;
     writeFileSync(cacheFile, JSON.stringify(stale), 'utf8');
     editHelper(pages.dir, HELPER_DRIFT);
 
@@ -245,7 +246,7 @@ describe('code2doc ripple (V2-1)', () => {
     expect(report.summary).toEqual({ broken: 0, drift: 1, ripple: 0, missing: 0 });
 
     const rebuilt = JSON.parse(readFileSync(cacheFile, 'utf8'));
-    expect(rebuilt.version).toBe(12);
+    expect(rebuilt.version).toBe(currentVersion);
   });
 });
 
@@ -269,7 +270,7 @@ describe('code2doc ripple closure (V2-2)', () => {
       "export function leaf(): string {\n  return 'x';\n}\n", 'utf8');
     const report = JSON.parse(run(['init'], dir).stdout);
     const a = (report.symbols as Sym[]).find((s) => s.name === 'a')!;
-    writePage(dir, 'flows/chain.md', `# the chain\n\n- ${anchorLink(a)} is the entry\n`);
+    writePage(dir, 'flows/chain.md', `# the chain\n\n- ${anchorLink(a, 'flows/chain.md')} is the entry\n`);
     declarePages(dir, [{ path: 'flows/chain.md', type: 'flow' }]);
     return { dir, a };
   }
@@ -338,7 +339,7 @@ describe('code2doc ripple closure (V2-2)', () => {
     const links = symbols
       .filter((s) => s.name.startsWith('uses'))
       .sort((x, y) => x.name.localeCompare(y.name))
-      .map((s) => `- ${anchorLink(s)} leans on the helper`)
+      .map((s) => `- ${anchorLink(s, 'flows/fanout.md')} leans on the helper`)
       .join('\n');
     writePage(dir, 'flows/fanout.md', `# the fan-out\n\n${links}\n`);
     declarePages(dir, [{ path: 'flows/fanout.md', type: 'flow' }]);
@@ -404,7 +405,7 @@ public class App {
 
     const report = JSON.parse(run(['init'], dir).stdout);
     const render = (report.symbols as Sym[]).find((s) => s.name === 'render')!;
-    writePage(dir, 'flows/render.md', `# the flow\n\n- ${anchorLink(render)} drives it\n`);
+    writePage(dir, 'flows/render.md', `# the flow\n\n- ${anchorLink(render, 'flows/render.md')} drives it\n`);
     declarePages(dir, [{ path: 'flows/render.md', type: 'flow' }]);
     expect(run(['status'], dir).code).toBe(0);
 

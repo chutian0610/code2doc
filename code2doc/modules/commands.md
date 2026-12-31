@@ -58,7 +58,7 @@ can accumulate Drift while CI still blocks on Broken (`all`, the
 default, keeps every class).
 
 - [PageState](../../src/commands/status.ts "c2d:src/commands/status.ts#PageState:2941edf508871e40.2941edf508871e40") — a page's state is the worst of its anchors
-- [AnchorReport](../../src/commands/status.ts "c2d:src/commands/status.ts#AnchorReport:a3986c4e45e7c303.a3986c4e45e7c303") — one anchor: symbol, state, reason, ripples, candidates, advisory note, line
+- [AnchorReport](../../src/commands/status.ts "c2d:src/commands/status.ts#AnchorReport:8f95274a700692b1.8f95274a700692b1") — one anchor: symbol, state, reason, ripples, candidates, advisory note, line
 - [LinkReport](../../src/commands/status.ts "c2d:src/commands/status.ts#LinkReport:4942d478f8423140.4942d478f8423140") — one doc link: target, resolved path, state, reason, line
 - [PageReport](../../src/commands/status.ts "c2d:src/commands/status.ts#PageReport:1e2873ac1a19bd02.1e2873ac1a19bd02") — one page: anchors, links, missing symbols, optional note
 - [StatusReport](../../src/commands/status.ts "c2d:src/commands/status.ts#StatusReport:2d98c70fc8543fc9.2d98c70fc8543fc9") — pages plus the broken/drift/ripple/missing summary, Ripple baseline report and optional build-advisory note
@@ -69,19 +69,18 @@ the machinery it calls lives in the [core module](core.md).
 
 ## `refresh.ts` — the reviewed re-sign
 
-[runRefresh](../../src/commands/refresh.ts "c2d:src/commands/refresh.ts#runRefresh:6d00252be1ee403d.14bd6235521d3666") is the
+[runRefresh](../../src/commands/refresh.ts "c2d:src/commands/refresh.ts#runRefresh:6d00252be1ee403d.93331ba7bc4948ae") is the
 maintenance half of the loop: it brings the cache to current state,
 then re-signs every manifest-declared anchor whose symbol kept its
 signature but whose body moved — the recorded verdict that a reviewed
 Drift claim still holds. A build older than its own sources is refused
 outright (exit 3): re-signing from an older extractor would write
 fingerprints the current build will not recognize. It never masks
-**Broken** (ADR-0007): a
-changed signature, a vanished symbol or a missing page file comes back
-as an [UnresolvedEntry](../../src/commands/refresh.ts "c2d:src/commands/refresh.ts#UnresolvedEntry:0a2e1ff42de50304.0a2e1ff42de50304") —
-located, reasoned, never re-signed (a page-level finding carries no
-symbol) — and fails the run with the Broken report code (exit 2); only
-a claim rewrite resolves those. `--json`
+**Broken** (ADR-0007). Invalid titles, mismatched local paths, changed
+signatures, vanished symbols and missing pages each produce an
+[UnresolvedEntry](../../src/commands/refresh.ts "c2d:src/commands/refresh.ts#UnresolvedEntry:4019d67be92811b7.4019d67be92811b7")
+with a location and reason. These entries keep their original text and
+fail the run with exit code 2. `--json`
 prints the [RefreshReport](../../src/commands/refresh.ts "c2d:src/commands/refresh.ts#RefreshReport:cc6354922a3c53cb.cc6354922a3c53cb"):
 `refreshed` and `unresolved` lists of
 [RefreshEntry](../../src/commands/refresh.ts "c2d:src/commands/refresh.ts#RefreshEntry:32a64814d56ae313.32a64814d56ae313")

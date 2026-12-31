@@ -131,6 +131,28 @@ describe('code2doc refresh', () => {
     expect(after.summary.drift).toBe(0); // the drift half was resolved
   });
 
+  it('re-signs the valid link without touching broken links on the same page', () => {
+    const dir = copyFixture(tsFixture, 'code2doc-refresh-');
+    const anchor = anchorLink(setupWithAnchor(dir));
+    const brokenTarget = anchor.replace('../src/greet.ts', '../src/missing.ts');
+    const brokenTitle = `${anchor.slice(0, -3)}")`;
+    writePage(dir, 'module.md', `${anchor}\n${brokenTarget}\n${brokenTitle}\n`);
+    writeFileSync(path.join(dir, 'src', 'greet.ts'), `${GREET.replace("'hello '", "'hi '")}\n`);
+
+    const { code, stdout } = run(['refresh', '--json'], dir);
+    expect(code).toBe(2);
+    expect(JSON.parse(stdout)).toMatchObject({
+      refreshed: [{ line: 1 }],
+      unresolved: [
+        { line: 2, reason: 'anchor target mismatch' },
+        { line: 3, reason: 'invalid anchor title' },
+      ],
+    });
+    const lines = readFileSync(path.join(dir, 'code2doc', 'module.md'), 'utf8').split('\n');
+    expect(lines[0]).not.toBe(anchor);
+    expect(lines.slice(1)).toEqual([brokenTarget, brokenTitle, '']);
+  });
+
   it('a declared page with no file is unresolved at the page level', () => {
     const dir = copyFixture(tsFixture, 'code2doc-refresh-');
     run(['init'], dir);

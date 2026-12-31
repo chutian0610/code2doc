@@ -11,17 +11,20 @@ anchor here.
 
 An anchor is a plain markdown link whose title carries the whole machine
 payload (`c2d:<file>#<name>:<signature>.<body>`); the URL stays a
-clickable link for Readers. [parseMarkdownLinks](../../src/anchors.ts "c2d:src/anchors.ts#parseMarkdownLinks:505bf6e77f55f3ce.2a47641f2a72a634")
+clickable link for Readers. [parseMarkdownLinks](../../src/anchors.ts "c2d:src/anchors.ts#parseMarkdownLinks:505bf6e77f55f3ce.ba97b3a22267997d")
 finds every inline link, [parseAnchorTitle](../../src/anchors.ts "c2d:src/anchors.ts#parseAnchorTitle:5d028983559eeac4.b0d678849cd223d0")
-decodes `c2d:` titles, [parseAnchors](../../src/anchors.ts "c2d:src/anchors.ts#parseAnchors:f0531fdb78295467.43fd96a4cb258eb7") chains
-the two into a page's anchor list. Verification is
-[checkAnchor](../../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:f32562f5b831fb30.021c2c52dc1e1724"): lookup by file + name only
+decodes `c2d:` titles, and [parseAnchors](../../src/anchors.ts "c2d:src/anchors.ts#parseAnchors:f0531fdb78295467.981affe30f30dcf7")
+keeps every link with such a title, including malformed ones.
+[checkAnchorLink](../../src/anchors.ts "c2d:src/anchors.ts#checkAnchorLink:da694ae9fc54c119.b6b61ebfc60090f7")
+reports malformed titles and local URLs that point outside the named source file.
+Fingerprint verification uses
+[checkAnchor](../../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:51bc6998af2b719d.021c2c52dc1e1724"): lookup by file + name only
 (cache-local rows never break on line shifts), then signature mismatch →
 broken — with an advisory note naming the first declaration's payload when
 the written fingerprint matched a later Java overload (ADR-0006) —,
 body mismatch → drift, match → fresh. A vanished symbol gets
 advisory rename candidates from
-[renameCandidates](../../src/anchors.ts "c2d:src/anchors.ts#renameCandidates:3a0a93fb2a80d634.9031534734018be4"):
+[renameCandidates](../../src/anchors.ts "c2d:src/anchors.ts#renameCandidates:07d1106ea742bff8.9031534734018be4"):
 the ladder itself is
 [worse](../../src/anchors.ts "c2d:src/anchors.ts#worse:418fa878d36b4a46.c85cb1b2c9cf79bf")
 defined once, and
@@ -32,27 +35,27 @@ candidates: a signature-exact match elsewhere (a pure move), a same-name symbol,
 an unchanged body (a pure rename — the signature carries the name, so
 it necessarily changed); ≤3, never a state or an exit code.
 
-- [Anchor](../../src/anchors.ts "c2d:src/anchors.ts#Anchor:e3b6a229485f2286.e3b6a229485f2286") — one parsed anchor: text, target, file, name, fingerprint, line
-- [MarkdownLink](../../src/anchors.ts "c2d:src/anchors.ts#MarkdownLink:049f9968c7a34a42.049f9968c7a34a42") — any inline link, title optional
+- [Anchor](../../src/anchors.ts "c2d:src/anchors.ts#Anchor:7948000bf36d036d.7948000bf36d036d") — target, title, title offset, line and decoded payload when valid
+- [MarkdownLink](../../src/anchors.ts "c2d:src/anchors.ts#MarkdownLink:fee11f2a62aa8a8f.fee11f2a62aa8a8f") — any inline link, title optional
 - [AnchorPayload](../../src/anchors.ts "c2d:src/anchors.ts#AnchorPayload:1cedc1ad744641e2.1cedc1ad744641e2") — the `c2d:` payload without the link around it
 - [AnchorState](../../src/anchors.ts "c2d:src/anchors.ts#AnchorState:747d5b298d95e83f.747d5b298d95e83f") — `fresh | drift | ripple | broken`, also the page-state ladder
-- [AnchorReason](../../src/anchors.ts "c2d:src/anchors.ts#AnchorReason:0000933b2f96387f.0000933b2f96387f") — `''` / `symbol gone` / `signature changed` / `body changed` / `callee went stale`
+- [AnchorReason](../../src/anchors.ts "c2d:src/anchors.ts#AnchorReason:b74fb744af8e317e.b74fb744af8e317e") — why the symbol, title, source path or callee was flagged
 - [AnchorCheck](../../src/anchors.ts "c2d:src/anchors.ts#AnchorCheck:46f19f10b2c96cdf.46f19f10b2c96cdf") — one check's state plus reason, plus an advisory note when the payload named a later overload (ADR-0006)
 - [AnchorVerdict](../../src/anchors.ts "c2d:src/anchors.ts#AnchorVerdict:0467e0ff2cd7e84f.0467e0ff2cd7e84f") — state and reason as one typed fact
 
 ## `cache.ts` — derived state, rebuildable at any time
 
-[CacheData](../../src/cache.ts "c2d:src/cache.ts#CacheData:dbe936632a0c3cef.dbe936632a0c3cef") is the whole cache: per-file
+[CacheData](../../src/cache.ts "c2d:src/cache.ts#CacheData:9f258d177cf06224.9f258d177cf06224") is the whole cache: per-file
 content hash plus extracted symbols plus call refs, version-gated so a
-foreign algorithm triggers a rebuild instead of poisoning checks (v12
-preserves literal whitespace).
-[scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.65cb22a37f9952c3") globs the config's include/exclude, routes
+foreign algorithm triggers a rebuild. Version 13 includes Python body
+block structure in addition to the literal whitespace preserved by v12.
+[scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.d18d870e72e0bc0f") globs the config's include/exclude, routes
 each file to its extractor and reuses cached symbols and refs whenever
 [fileHash](../../src/cache.ts "c2d:src/cache.ts#fileHash:7b8e31f77c8bcd72.eeea8db4839d041e") matches (ADR-0002: file-level
 detection, symbol-level semantics); an extraction failure rethrows
-naming the file — loud, never skipped (#23). [loadCache](../../src/cache.ts "c2d:src/cache.ts#loadCache:d199be599b896a44.e786058fbc4a4aab")
+naming the file — loud, never skipped (#23). [loadCache](../../src/cache.ts "c2d:src/cache.ts#loadCache:d199be599b896a44.c837637847c57188")
 and [saveCache](../../src/cache.ts "c2d:src/cache.ts#saveCache:5f6e581b2336294e.1d26fc3a62332338") persist it under the ignored
-`.code2doc/`; [loadCacheFile](../../src/cache.ts "c2d:src/cache.ts#loadCacheFile:72cb6faeb486d0be.c869eb80ac324135")
+`.code2doc/`; [loadCacheFile](../../src/cache.ts "c2d:src/cache.ts#loadCacheFile:72cb6faeb486d0be.2f1909a368e71959")
 loads an explicit reusable Ripple baseline, and
 [allSymbols](../../src/cache.ts "c2d:src/cache.ts#allSymbols:d6217b9524e24d42.d74afeac0125efae") flattens it for
 coverage checks.
@@ -102,7 +105,7 @@ a repo root.
 ## `links.ts` — doc-to-doc links
 
 Ordinary markdown links between pages are checked for target existence
-only — never semantics. [parseDocLinks](../../src/links.ts "c2d:src/links.ts#parseDocLinks:8ad41bf389fb761a.29be1a1aa03017ca")
+only — never semantics. [parseDocLinks](../../src/links.ts "c2d:src/links.ts#parseDocLinks:8ad41bf389fb761a.8dfd9f9d57af3104")
 resolves a page's links the way a renderer would (relative to the page's
 real directory, skipping externals, same-page fragments, images and
 anchors); [checkDocLink](../../src/links.ts "c2d:src/links.ts#checkDocLink:3f7eb5da9812d2ce.56906fe279fab0ed") is the existence

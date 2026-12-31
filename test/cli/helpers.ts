@@ -52,9 +52,10 @@ export interface Sym {
 }
 
 /** The anchor an Operator writes from an init report symbol. */
-export function anchorLink(sym: Sym): string {
+export function anchorLink(sym: Sym, page = 'module.md'): string {
   const { signature, body } = sym.fingerprint;
-  return `[${sym.name}](../${sym.file} "c2d:${sym.file}#${sym.name}:${signature}.${body}")`;
+  const target = path.posix.relative(path.posix.join('code2doc', path.posix.dirname(page)), sym.file);
+  return `[${sym.name}](${target} "c2d:${sym.file}#${sym.name}:${signature}.${body}")`;
 }
 
 /** Declare the manifest the Operator would plan. */

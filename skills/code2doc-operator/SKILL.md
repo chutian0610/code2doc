@@ -34,6 +34,9 @@ imitable transcript of the whole loop ships with this skill — read
   execution path.
 - **Anchor** — a plain markdown link whose title carries a symbol's
   **fingerprint**: `[greet](../src/greet.ts "c2d:src/greet.ts#greet:<sig>.<body>")`.
+  Adjust the relative URL for the page's directory so it resolves to the
+  source file named in the title. Repair invalid titles and mismatched
+  paths when they appear as Broken.
   The URL stays clickable for Readers; the tool reads only the title.
 - **Fingerprint** — two truncated hashes over the symbol's signature
   and body. Lookup is by file + name, so line shifts never break

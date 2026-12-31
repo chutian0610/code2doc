@@ -12,4 +12,4 @@ The rejected alternative kept the script's accept-all semantics on the theory th
 
 - The dogfood script is deleted; the CLI command is the single implementation.
 - After a signature refactor the operator's path is: `status` → rewrite the affected claims → `refresh`. One more step than the script allowed, paid for keeping Broken meaningless-to-mask.
-- Unresolved anchors fail the run, so a rename cannot sneak past a refresh in CI.
+- Unresolved anchors fail the run. Malformed titles and mismatched local URLs stay untouched, including when another link on the page shares the same fingerprint and qualifies for refresh.

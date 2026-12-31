@@ -19,8 +19,8 @@ Two commands, dispatched by `src/cli.ts`:
   0/1/2.
 
 The checking machinery lives in the [core module](modules/core.md):
-[scan](../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.65cb22a37f9952c3") builds the symbol cache (file hashes gate
-re-parses), [checkAnchor](../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:f32562f5b831fb30.021c2c52dc1e1724") compares an
+[scan](../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.d18d870e72e0bc0f") builds the symbol cache (file hashes gate
+re-parses), [checkAnchor](../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:51bc6998af2b719d.021c2c52dc1e1724") compares an
 anchor's fingerprint against the cache, and
 [validateManifest](../src/manifest.ts "c2d:src/manifest.ts#validateManifest:41444e9a05a7d3f9.c2e93e39bdb17239") guards the
 declared page list — shape errors are tool failures, never signals.

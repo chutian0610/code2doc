@@ -37,7 +37,7 @@ function cache(files: Record<string, { symbols?: SymbolRecord[]; refs?: FileRefs
   for (const [file, entry] of Object.entries(files)) {
     out[file] = { hash: 'h', symbols: entry.symbols ?? [], refs: entry.refs ?? noRefs() };
   }
-  return { version: 12, files: out };
+  return { version: 13, files: out };
 }
 
 /** Edge view keyed `caller → callees`, skipping empty callers. */

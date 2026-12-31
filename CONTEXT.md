@@ -19,7 +19,7 @@ _Avoid_: correct, up-to-date (unverifiable senses of "accurate")
 A doc whose anchors no longer match the current code. Staleness is detected and reported, never silently ignored. Two levels: Broken and Drift.
 
 **Broken**:
-A stale anchor whose symbol no longer exists or whose signature changed. The claim is likely wrong; rewrite required.
+A stale anchor whose symbol no longer exists or whose signature changed, or an anchor with a malformed title or mismatched local source path. A code change calls for claim review. An invalid link or title calls for anchor repair.
 _Avoid_: invalid, dead
 
 **Drift**:
@@ -30,7 +30,7 @@ _Avoid_: outdated (imprecise)
 The identity of a symbol as an anchor target: a pair of hashes — one over the signature, one over the body. Signature change or disappearance → Broken; body-only change → Drift.
 
 **Anchor**:
-A machine-verifiable reference from a factual claim in a doc to a code location: a plain markdown link carrying a fingerprint of what it points at. Humans can click it; the tool can check it.
+A machine-verifiable reference from a factual claim in a doc to a code location. A Markdown link carries the symbol fingerprint in its title, and a local URL resolves from the page to the named source file.
 _Avoid_: link, reference (too generic)
 
 **Page**:
@@ -46,7 +46,7 @@ A public symbol with zero anchors in its module's page — the doc-gap signal, r
 The declared list of pages that should exist. Planned by the operator at init, evolved as the code changes.
 
 **Doc link**:
-An ordinary markdown link from one page to another page of the doc tree. Checked for target existence only: a missing target is reported as Broken, like any stale claim. Anchor URLs are never existence-checked.
+An ordinary Markdown link from one page to another page of the doc tree. A missing target is reported as Broken.
 _Avoid_: dead link
 
 **How-to**:

@@ -1,8 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { parseAnchorTitle, parseMarkdownLinks } from '../anchors.js';
+import { checkAnchorLink, parseAnchors } from '../anchors.js';
+import { symbolId } from '../extractor/types.js';
 import { emptyManifest, loadManifest, validateManifest } from '../manifest.js';
 import type { PageEntry } from '../manifest.js';
+import { toPosix } from '../paths.js';
 import { currentCache, requireFreshBuild, requireKnownFlags } from './common.js';
 
 export interface RefreshEntry {
@@ -21,6 +23,8 @@ export interface UnresolvedEntry {
   line: number;
   /** `file#name` of the anchored symbol; absent when the page itself is the problem. */
   symbol?: string;
+  /** Link URL when the title or source path is invalid. */
+  target?: string;
   /** Why refresh refused: the claim needs a rewrite, not a new fingerprint. */
   reason: string;
 }
@@ -61,31 +65,35 @@ export async function runRefresh(root: string, args: string[]): Promise<number> 
       unresolved.push({ page: entry.path, line: 0, reason: 'page file missing' });
       continue;
     }
-    let pageRefreshed = 0;
-    for (const link of parseMarkdownLinks(markdown)) {
-      if (!link.title) continue;
-      const payload = parseAnchorTitle(link.title);
-      if (!payload) continue; // an ordinary link, not an anchor
-      const symbol = cache.files[payload.file]?.symbols.find((s) => s.name === payload.name);
-      const ref = { page: entry.path, line: link.line, symbol: `${payload.file}#${payload.name}` };
-      if (!symbol) {
-        unresolved.push({ ...ref, reason: 'symbol gone' });
+    const pageFile = toPosix(path.relative(root, abs));
+    const pieces: string[] = [];
+    let offset = 0;
+    for (const anchor of parseAnchors(markdown)) {
+      const { payload } = anchor;
+      const ref = { page: entry.path, line: anchor.line };
+      const check = checkAnchorLink(anchor, cache, pageFile);
+      if (check.state === 'broken') {
+        unresolved.push({
+          ...ref,
+          symbol: payload && symbolId(payload.file, payload.name),
+          target: !payload || check.reason === 'anchor target mismatch' ? anchor.target : undefined,
+          reason: check.reason,
+        });
         continue;
       }
+      if (check.state !== 'drift' || !payload) continue;
+      const { file, name } = payload;
+      const symbol = cache.files[file].symbols.find((s) => s.name === name)!;
       const { signature, body } = symbol.fingerprint;
-      if (signature !== payload.fingerprint.signature) {
-        unresolved.push({ ...ref, reason: 'signature changed' });
-        continue;
-      }
-      if (body === payload.fingerprint.body) continue; // already current
-      const title = `c2d:${payload.file}#${payload.name}:${signature}.${body}`;
-      // the quoted title is exact and unique enough; replaceAll also fixes a
-      // payload the page repeats verbatim
-      markdown = markdown.replaceAll(`"${link.title}"`, `"${title}"`);
-      refreshed.push(ref);
-      pageRefreshed++;
+      const id = symbolId(file, name);
+      pieces.push(markdown.slice(offset, anchor.titleOffset), `c2d:${id}:${signature}.${body}`);
+      offset = anchor.titleOffset + anchor.title.length;
+      refreshed.push({ ...ref, symbol: id });
     }
-    if (pageRefreshed > 0) writeFileSync(abs, markdown, 'utf8');
+    if (pieces.length > 0) {
+      pieces.push(markdown.slice(offset));
+      writeFileSync(abs, pieces.join(''), 'utf8');
+    }
   }
 
   if (json) {
@@ -96,7 +104,8 @@ export async function runRefresh(root: string, args: string[]): Promise<number> 
     for (const [page, n] of perPage) console.log(`${page}: ${n} anchor(s) refreshed`);
     if (refreshed.length === 0 && unresolved.length === 0) console.log('all anchors already current');
     for (const u of unresolved) {
-      const head = u.symbol ? `${where(u)} ${u.symbol}` : where(u);
+      const label = u.target ?? u.symbol;
+      const head = label ? `${where(u)} ${label}` : where(u);
       console.error(`${head} — ${u.reason}`);
     }
     if (unresolved.length > 0) {

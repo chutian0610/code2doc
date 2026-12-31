@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import path from 'node:path';
 import {
+  anchorLink,
   buildCli,
   copyFixture,
   declarePages,
@@ -14,7 +15,7 @@ interface Page {
   path: string;
   type: string;
   state: string;
-  anchors?: { symbol: string; state: string }[];
+  anchors?: { symbol: string; state: string; reason: string; target?: string; line: number }[];
   links: { target: string; resolved: string; state: string; reason: string }[];
 }
 
@@ -29,11 +30,10 @@ function initAndDeclare(dir: string, entries: unknown[]): void {
 }
 
 /** A working anchor for `greet`, lifted from the init report. */
-function greetAnchor(dir: string): string {
+function greetAnchor(dir: string, page?: string): string {
   const report = JSON.parse(run(['init'], dir).stdout);
   const greet = report.symbols.find((s: { name: string }) => s.name === 'greet');
-  const { signature, body } = greet.fingerprint;
-  return `[greet](../src/greet.ts "c2d:src/greet.ts#greet:${signature}.${body}")`;
+  return anchorLink(greet, page);
 }
 
 describe('code2doc manifest-driven doc tree (T3)', () => {
@@ -118,7 +118,7 @@ describe('code2doc manifest-driven doc tree (T3)', () => {
       { path: 'howtos/greet.md', type: 'howto' },
     ]);
     writePage(dir, 'overview.md', `# Overview\n\n${anchor}\n\nSee [the how-to](howtos/greet.md).\n`);
-    writePage(dir, 'howtos/greet.md', `# How to greet\n\nUse ${anchor} — back to [overview](../overview.md).\n`);
+    writePage(dir, 'howtos/greet.md', `# How to greet\n\nUse ${greetAnchor(dir, 'howtos/greet.md')} — back to [overview](../overview.md).\n`);
 
     const { code, stdout } = run(['status', '--json'], dir);
     expect(code).toBe(0);
@@ -160,7 +160,7 @@ describe('code2doc manifest-driven doc tree (T3)', () => {
     writePage(
       dir,
       'modules/greet.md',
-      `# src module\n\n${anchor}\n\n[round trip](../../code2doc/overview.md) and [typo](../code2doc/overview.md)\n`,
+      `# src module\n\n${greetAnchor(dir, 'modules/greet.md')}\n\n[round trip](../../code2doc/overview.md) and [typo](../code2doc/overview.md)\n`,
     );
 
     const { code, stdout } = run(['status', '--json'], dir);
@@ -175,22 +175,73 @@ describe('code2doc manifest-driven doc tree (T3)', () => {
     expect(typo.resolved).toBe('code2doc/overview.md');
   });
 
-  it('an anchor whose URL points nowhere is still fresh — the URL is never parsed', () => {
+  it('reports a broken source URL even when its anchor fingerprint is current', () => {
     const dir = copyFixture(tsFixture, 'code2doc-tree-');
-    run(['init'], dir);
-    const report = JSON.parse(run(['init'], dir).stdout);
-    const greet = report.symbols.find((s: { name: string }) => s.name === 'greet');
-    const { signature, body } = greet.fingerprint;
-    initAndDeclare(dir, [{ path: 'overview.md', type: 'overview' }]);
+    const anchor = greetAnchor(dir);
+    declarePages(dir, [{ path: 'howtos/greet.md', type: 'howto' }]);
     writePage(
       dir,
-      'overview.md',
-      `# Overview\n\n[greet](../src/moved-anywhere.ts "c2d:src/greet.ts#greet:${signature}.${body}")\n`,
+      'howtos/greet.md',
+      `# Greeting\n\n${anchor}\n`,
     );
 
     const { code, stdout } = run(['status', '--json'], dir);
+    expect(code).toBe(2);
+    expect(pages(stdout)[0]).toMatchObject({
+      state: 'broken',
+      anchors: [{
+        symbol: 'src/greet.ts#greet',
+        target: '../src/greet.ts',
+        line: 3,
+        state: 'broken',
+        reason: 'anchor target mismatch',
+      }],
+    });
+
+    writePage(dir, 'howtos/greet.md', anchor.replace('../src/greet.ts', '../../src/helper.ts'));
+    expect(run(['status'], dir).code).toBe(2);
+
+    writePage(dir, 'howtos/greet.md', anchor.replace('../src/greet.ts', '../../src/greet.ts#L1'));
+    expect(run(['status'], dir).code).toBe(0);
+  });
+
+  it('reports malformed c2d titles as broken even on a page without coverage requirements', () => {
+    const dir = copyFixture(tsFixture, 'code2doc-tree-');
+    const anchor = greetAnchor(dir);
+    declarePages(dir, [{ path: 'overview.md', type: 'overview' }]);
+    writePage(dir, 'overview.md', `# Overview\n\n${anchor.slice(0, -3)}")\n`);
+
+    const { code, stdout } = run(['status', '--json'], dir);
+    expect(code).toBe(2);
+    expect(pages(stdout)[0]).toMatchObject({
+      state: 'broken',
+      anchors: [{
+        target: '../src/greet.ts',
+        line: 3,
+        state: 'broken',
+        reason: 'invalid anchor title',
+      }],
+      links: [],
+    });
+  });
+
+  it('treats anchor syntax inside Markdown code examples as text', () => {
+    const dir = copyFixture(tsFixture, 'code2doc-tree-');
+    initAndDeclare(dir, [{ path: 'overview.md', type: 'overview' }]);
+    const example = '[greet](../src/greet.ts "c2d:src/greet.ts#greet:<sig>.<body>")';
+    writePage(dir, 'overview.md', [
+      '# Overview',
+      '',
+      `\`${example}\``,
+      '',
+      '~~~markdown',
+      example,
+      '~~~~',
+      '',
+    ].join('\n'));
+    const { code, stdout } = run(['status', '--json'], dir);
     expect(code).toBe(0);
-    expect(pages(stdout)[0].state).toBe('fresh');
+    expect(pages(stdout)[0].anchors).toEqual([]);
   });
 
   it('an unknown page type in the manifest fails the tool (exit 3), pointing at the page', () => {

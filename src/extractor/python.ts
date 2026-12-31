@@ -134,6 +134,14 @@ function headerEnd(decl: SyntaxNode, bodyNode: SyntaxNode | null): number {
   return colon ? colon.endIndex : bodyNode.startIndex;
 }
 
+/** Record which statements belong to each block independently of indentation width. */
+function blockStructure(node: SyntaxNode): string {
+  const children = node.namedChildren
+    .filter((child) => child.type !== 'comment')
+    .map(blockStructure);
+  return node.type === 'block' ? `[${children.join(',')}]` : children.join('');
+}
+
 /** Parse a file once; extract and the later ref layers share the preamble. */
 async function parseTree(code: string) {
   parserInit ??= Parser.init();
@@ -342,6 +350,7 @@ export function createPythonExtractor(): Extractor {
           col: outer.startPosition.column,
         };
         const body = spanOf(bodyNode ?? decl);
+        const structure = bodyNode?.type === 'block' ? blockStructure(bodyNode) : undefined;
         records.push({
           name,
           kind: KINDS[decl.type],
@@ -349,7 +358,7 @@ export function createPythonExtractor(): Extractor {
           signature,
           body,
           visibility: visibilityOf(name),
-          fingerprint: fingerprintOf(code, signature, body, comments, literals),
+          fingerprint: fingerprintOf(code, signature, body, comments, literals, structure),
         });
       }
       return records;

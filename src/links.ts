@@ -1,15 +1,14 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { parseAnchorTitle, parseMarkdownLinks } from './anchors.js';
+import { parseMarkdownLinks } from './anchors.js';
 import { toPosix } from './paths.js';
 
 /**
  * Doc links: ordinary markdown links between pages of the doc tree.
  * Checked for target existence only, so a rename never silently
- * leaves a link pointing at a missing page. Anchor URLs are never
- * parsed (the fingerprint in the title is their verification); links
- * leaving the doc tree (code, external sites), same-page fragments
- * and images are none of this checker's business.
+ * leaves a link pointing at a missing page. The anchor checker handles
+ * c2d titles separately. Links outside the doc tree (code, external sites),
+ * same-page fragments and images are outside the doc-link checker.
  */
 
 /** A doc link found in a page, resolved against the doc root. */
@@ -63,7 +62,7 @@ export function parseDocLinks(markdown: string, pagePath: string, docRoot: strin
   const links: DocLink[] = [];
   for (const link of parseMarkdownLinks(markdown)) {
     if (link.index > 0 && markdown[link.index - 1] === '!') continue; // image, not a page link
-    if (link.title && parseAnchorTitle(link.title)) continue; // an anchor: URL never parsed
+    if (link.title?.startsWith('c2d:')) continue; // handled as an anchor, even if malformed
     const resolved = resolveDocLink(link.target, pagePath, docRoot);
     if (!resolved) continue;
     links.push({ target: link.target, resolved, line: link.line });

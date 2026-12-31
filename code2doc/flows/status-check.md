@@ -8,9 +8,9 @@ only the printing differs.)
    starts in [loadConfig](../../src/config.ts "c2d:src/config.ts#loadConfig:87899fbd6eb20c86.a928605a0e3983f7"); no config file is
    a tool failure ("run `code2doc init` first"), never a signal.
 
-2. **Refresh the index.** [scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.65cb22a37f9952c3") globs the
+2. **Refresh the index.** [scan](../../src/cache.ts "c2d:src/cache.ts#scan:44a4ee3dd8d89493.d18d870e72e0bc0f") globs the
    config's scope and parses every file whose content hash differs from
-   what [loadCache](../../src/cache.ts "c2d:src/cache.ts#loadCache:d199be599b896a44.e786058fbc4a4aab") had — unchanged files keep
+   what [loadCache](../../src/cache.ts "c2d:src/cache.ts#loadCache:d199be599b896a44.c837637847c57188") had — unchanged files keep
    their cached symbols, so a fresh clone and a warm one reach the same
    state. [saveCache](../../src/cache.ts "c2d:src/cache.ts#saveCache:5f6e581b2336294e.1d26fc3a62332338") persists it; the cache
    is derived state, safe to delete and rebuild.
@@ -22,10 +22,11 @@ only the printing differs.)
    Operator-written repo content, not something to soft-report.
 
 4. **Check each declared page.** For every entry:
-   [parseAnchors](../../src/anchors.ts "c2d:src/anchors.ts#parseAnchors:f0531fdb78295467.43fd96a4cb258eb7") lifts the `c2d:` titles
-   out of the page's links and [checkAnchor](../../src/anchors.ts "c2d:src/anchors.ts#checkAnchor:f32562f5b831fb30.021c2c52dc1e1724")
-   resolves each against the fresh index — symbol gone or signature
-   changed → Broken, body changed → Drift, match → fresh. An anchor
+   [parseAnchors](../../src/anchors.ts "c2d:src/anchors.ts#parseAnchors:f0531fdb78295467.981affe30f30dcf7") lifts the `c2d:` titles
+   out of the page's links and [checkAnchorLink](../../src/anchors.ts "c2d:src/anchors.ts#checkAnchorLink:da694ae9fc54c119.b6b61ebfc60090f7")
+   resolves each against the index. Invalid titles, mismatched local paths,
+   vanished symbols and changed signatures report Broken. Body changes
+   report Drift. An anchor
    that is itself fresh is then checked for **Ripple** (ADR-0004):
    [resolveEdges](../../src/ripple.ts "c2d:src/ripple.ts#resolveEdges:13b5e4b33c6eaa21.759b18a3111a605a") builds the call graph
    from the *previous* cache (the graph as of the last status, so a
@@ -36,7 +37,7 @@ only the printing differs.)
    names each stale callee with `via` and `depth`. No previous cache —
    fresh clone or foreign version — means no baseline and a
    ripple-silent run.
-   [parseDocLinks](../../src/links.ts "c2d:src/links.ts#parseDocLinks:8ad41bf389fb761a.29be1a1aa03017ca") resolves the remaining
+   [parseDocLinks](../../src/links.ts "c2d:src/links.ts#parseDocLinks:8ad41bf389fb761a.8dfd9f9d57af3104") resolves the remaining
    in-tree links and [checkDocLink](../../src/links.ts "c2d:src/links.ts#checkDocLink:3f7eb5da9812d2ce.56906fe279fab0ed") tests
    target existence — a renamed page leaves Broken links behind. A
    **module** page is additionally audited for public exports of its

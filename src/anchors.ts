@@ -1,5 +1,7 @@
+import path from 'node:path';
 import { allSymbols } from './cache.js';
 import type { CacheData } from './cache.js';
+import { dirOf } from './paths.js';
 import { symbolId } from './extractor/types.js';
 import type { Ripple } from './ripple.js';
 import { FINGERPRINT_HEX } from './extractor/types.js';
@@ -8,27 +10,24 @@ import type { Fingerprint, SymbolRecord } from './extractor/types.js';
 /**
  * Anchors: plain markdown links whose title carries the whole machine
  * payload — `[text](target "c2d:<file>#<name>:<sig>.<body>")`. The URL
- * stays a normal, clickable link for Readers; the verifier never parses it.
+ * stays a normal, clickable link for Readers; local targets must match the payload file.
  */
 
-/** A parsed `c2d:` anchor from a page. */
+/** A link claiming to be a `c2d:` anchor, even when its title is malformed. */
 export interface Anchor {
-  /** Link text, kept for human listings. */
-  text: string;
   /** Link URL exactly as written. */
   target: string;
-  /** Repo-relative source file of the anchored symbol. */
-  file: string;
-  /** Symbol name. */
-  name: string;
-  /** Fingerprint as written at doc time. */
-  fingerprint: Fingerprint;
+  title: string;
+  /** 0-based start of the title contents, after the opening quote. */
+  titleOffset: number;
+  payload?: AnchorPayload;
   /** 1-based line of the anchor within the page. */
   line: number;
 }
 
 /** Markdown link with an optional double-quoted title. */
-const LINK_RE = /\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)/g;
+const LINK_RE = /\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)/dg;
+const INLINE_CODE_RE = /(?<![`\\])(`+)(?!`)[^\r\n]*?(?<!`)\1(?!`)/g;
 
 /** Anchor payload: `c2d:<file>#<name>:<sig>.<body>` (hex hashes, fixed length). */
 const PAYLOAD_RE = new RegExp(
@@ -40,6 +39,7 @@ export interface MarkdownLink {
   text: string;
   target: string;
   title?: string;
+  titleOffset?: number;
   /** 0-based offset of the link within the page (the `[`). */
   index: number;
   /** 1-based line of the link within the page. */
@@ -49,16 +49,35 @@ export interface MarkdownLink {
 /** Every inline markdown link in the page, anchors and ordinary links alike. */
 export function parseMarkdownLinks(markdown: string): MarkdownLink[] {
   const links: MarkdownLink[] = [];
-  for (const m of markdown.matchAll(LINK_RE)) {
+  for (const m of maskCodeExamples(markdown).matchAll(LINK_RE)) {
+    const [textStart, textEnd] = m.indices![1];
     links.push({
-      text: m[1],
+      text: markdown.slice(textStart, textEnd),
       target: m[2],
       title: m[3],
+      titleOffset: m.indices?.[3]?.[0],
       index: m.index,
       line: markdown.slice(0, m.index).split('\n').length,
     });
   }
   return links;
+}
+
+/** Ignore code examples without shifting link offsets or line numbers. */
+function maskCodeExamples(markdown: string): string {
+  let fence: string | undefined;
+  return markdown.split('\n').map((line) => {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)/.exec(line);
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && marker[2].trim() === '') fence = undefined;
+      return ' '.repeat(line.length);
+    }
+    if (marker && (marker[1][0] === '~' || !marker[2].includes('`'))) {
+      fence = marker[1];
+      return ' '.repeat(line.length);
+    }
+    return line.replace(INLINE_CODE_RE, (code) => ' '.repeat(code.length));
+  }).join('\n');
 }
 
 /** The machine payload of an anchor, without the surrounding link. */
@@ -82,10 +101,14 @@ export function parseAnchorTitle(title: string): AnchorPayload | undefined {
 export function parseAnchors(markdown: string): Anchor[] {
   const anchors: Anchor[] = [];
   for (const link of parseMarkdownLinks(markdown)) {
-    if (!link.title) continue;
-    const payload = parseAnchorTitle(link.title);
-    if (!payload) continue;
-    anchors.push({ text: link.text, target: link.target, ...payload, line: link.line });
+    if (!link.title?.startsWith('c2d:') || link.titleOffset === undefined) continue;
+    anchors.push({
+      target: link.target,
+      title: link.title,
+      titleOffset: link.titleOffset,
+      payload: parseAnchorTitle(link.title),
+      line: link.line,
+    });
   }
   return anchors;
 }
@@ -99,7 +122,14 @@ export function parseAnchors(markdown: string): Anchor[] {
 export type AnchorState = 'fresh' | 'drift' | 'broken' | 'ripple';
 
 /** '' when fresh; why the anchor is stale otherwise. */
-export type AnchorReason = '' | 'symbol gone' | 'signature changed' | 'body changed' | 'callee went stale';
+export type AnchorReason =
+  | ''
+  | 'symbol gone'
+  | 'signature changed'
+  | 'body changed'
+  | 'callee went stale'
+  | 'invalid anchor title'
+  | 'anchor target mismatch';
 
 export interface AnchorCheck {
   state: AnchorState;
@@ -119,7 +149,7 @@ export interface AnchorCheck {
  * shifts never break an anchor. Overloads therefore resolve to the
  * first declaration in file order, whatever its visibility (ADR-0006).
  */
-export function checkAnchor(anchor: Anchor, cache: CacheData): AnchorCheck {
+export function checkAnchor(anchor: AnchorPayload, cache: CacheData): AnchorCheck {
   const symbols = cache.files[anchor.file]?.symbols ?? [];
   const symbol = symbols.find((s) => s.name === anchor.name);
   if (!symbol) return { state: 'broken', reason: 'symbol gone' };
@@ -132,13 +162,34 @@ export function checkAnchor(anchor: Anchor, cache: CacheData): AnchorCheck {
   return { state: 'fresh', reason: '' };
 }
 
+/** Verify both the symbol fingerprint and the source path of a page's local anchor link. */
+export function checkAnchorLink(anchor: Anchor, cache: CacheData, pageFile: string): AnchorCheck {
+  const { payload, target } = anchor;
+  if (!payload) return { state: 'broken', reason: 'invalid anchor title' };
+
+  const check = checkAnchor(payload, cache);
+  if (check.state === 'broken' || /^(?:https?:)?\/\//i.test(target)) return check;
+
+  let sourcePath: string;
+  try {
+    sourcePath = decodeURIComponent(target.split(/[?#]/, 1)[0]);
+  } catch {
+    return { state: 'broken', reason: 'anchor target mismatch' };
+  }
+  if (!sourcePath || path.posix.isAbsolute(sourcePath) ||
+      path.posix.join(dirOf(pageFile), sourcePath) !== payload.file) {
+    return { state: 'broken', reason: 'anchor target mismatch' };
+  }
+  return check;
+}
+
 /**
  * The one ADR-0006 blind spot worth spelling out: the payload names a
  * real later overload, the rule wants the first declaration's — say so
  * and hand the payload over, rather than a bare `signature changed`. An
  * invented fingerprint matches no declaration and gets no note.
  */
-function overloadNote(anchor: Anchor, symbols: SymbolRecord[]): string | undefined {
+function overloadNote(anchor: AnchorPayload, symbols: SymbolRecord[]): string | undefined {
   const family = symbols.filter((s) => s.name === anchor.name);
   const at = family.findIndex(
     (s) =>
@@ -162,7 +213,7 @@ function overloadNote(anchor: Anchor, symbols: SymbolRecord[]): string | undefin
  * tier an untouched body ranks first, ties break alphabetically, and
  * the whole list never affects a state or an exit code.
  */
-export function renameCandidates(anchor: Anchor, cache: CacheData): string[] {
+export function renameCandidates(anchor: AnchorPayload, cache: CacheData): string[] {
   const key = (s: { file: string; name: string }) => symbolId(s.file, s.name);
   const rank = (s: SymbolRecord): number => {
     if (s.fingerprint.signature === anchor.fingerprint.signature) return 0;

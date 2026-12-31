@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { anchorVerdict, checkAnchor, parseAnchors, renameCandidates, worse } from '../anchors.js';
+import { anchorVerdict, checkAnchorLink, parseAnchors, renameCandidates, worse } from '../anchors.js';
 import type { AnchorReason, AnchorState } from '../anchors.js';
 import { allSymbols, loadCacheFile } from '../cache.js';
 import type { CacheData } from '../cache.js';
@@ -9,7 +9,7 @@ import { checkDocLink, parseDocLinks } from '../links.js';
 import type { LinkReason, LinkState } from '../links.js';
 import { requireManifest } from '../manifest.js';
 import type { PageEntry, PageType } from '../manifest.js';
-import { dirOf, normalizeModuleDir } from '../paths.js';
+import { dirOf, normalizeModuleDir, toPosix } from '../paths.js';
 import { symbolId } from '../extractor/types.js';
 import { buildBaseline } from '../ripple.js';
 import type { Baseline, Ripple } from '../ripple.js';
@@ -19,8 +19,10 @@ import { currentCache, requireKnownFlags, staleBuildNote } from './common.js';
 export type PageState = AnchorState;
 
 export interface AnchorReport {
-  /** `file#name` of the anchored symbol. */
-  symbol: string;
+  /** `file#name` of the anchored symbol, if the title names one. */
+  symbol?: string;
+  /** The link URL when the title or source path is invalid. */
+  target?: string;
   state: AnchorState;
   reason: AnchorReason;
   /**
@@ -211,17 +213,21 @@ function reportPage(
       note: 'page file missing',
     };
   }
-  const anchors = parseAnchors(markdown).map((anchor) => {
-    const check = checkAnchor(anchor, cache);
+  const pageFile = toPosix(path.relative(root, abs));
+  const anchors = parseAnchors(markdown).map((anchor): AnchorReport => {
+    const { payload } = anchor;
+    const symbol = payload && symbolId(payload.file, payload.name);
+    const check = checkAnchorLink(anchor, cache, pageFile);
     // Ripple only for anchors whose own fingerprint still matches: a
     // stale anchor is reported directly, never through its callees.
-    const ripples = check.state === 'fresh' ? baseline.ripplesOf(symbolId(anchor.file, anchor.name)) : [];
+    const ripples = check.state === 'fresh' && symbol ? baseline.ripplesOf(symbol) : [];
     const verdict = anchorVerdict(check, ripples);
-    const candidates = check.state === 'broken' && check.reason === 'symbol gone'
-      ? renameCandidates(anchor, cache)
+    const candidates = payload && check.reason === 'symbol gone'
+      ? renameCandidates(payload, cache)
       : [];
     return {
-      symbol: symbolId(anchor.file, anchor.name),
+      symbol,
+      target: !payload || check.reason === 'anchor target mismatch' ? anchor.target : undefined,
       state: verdict.state,
       reason: verdict.reason,
       ripples,
@@ -238,7 +244,7 @@ function reportPage(
   }));
   const missing =
     entry.type === 'module' && entry.module
-      ? missingSymbols(entry.module, cache, new Set(anchors.map((a) => a.symbol)))
+      ? missingSymbols(entry.module, cache, new Set(anchors.flatMap((a) => a.symbol ? [a.symbol] : [])))
       : [];
   // A mapping that matches no indexed file would silently drop the coverage
   // guarantee — report it as loudly as any other stale claim.
@@ -291,7 +297,8 @@ function detailLines(report: StatusReport, docRoot: string): string[] {
     lines.push('');
     lines.push(`${path.join(docRoot, page.path)} (${page.type})`);
     for (const anchor of staleAnchors) {
-      lines.push(`  ${anchor.state.padEnd(7)} ${anchor.symbol} — ${anchor.reason}`);
+      const location = anchor.target === undefined ? anchor.symbol : `line ${anchor.line}: ${anchor.target}`;
+      lines.push(`  ${anchor.state.padEnd(7)} ${location} — ${anchor.reason}`);
       if (anchor.note) lines.push(`    → ${anchor.note}`);
       for (const ripple of anchor.ripples) {
         lines.push(`    ${ripple.symbol} ${ripple.state} (via ${ripple.via}, ${ripple.depth} hop${ripple.depth === 1 ? '' : 's'})`);
