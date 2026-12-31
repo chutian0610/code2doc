@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import ts from 'typescript';
 import { createTsExtractor } from '../../src/extractor/ts.js';
 import type { Span } from '../../src/extractor/types.js';
 
@@ -194,6 +195,47 @@ ${BASE}`;
     const [a, b] = await Promise.all([extractOne(BASE), extractOne(edited)]);
     expect(b.fingerprint.signature).toBe(a.fingerprint.signature);
     expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
+  });
+
+  it('distinguishes an ASI split inside a default-parameter callback', async () => {
+    const base = `function f(get = () => { return true }) { return get() }\n`;
+    const split = `function f(get = () => {\n  return\n  true\n}) { return get() }\n`;
+    const run = (source: string): unknown => new Function(`${source}; return f();`)();
+
+    expect(run(base)).toBe(true);
+    expect(run(split)).toBeUndefined();
+
+    const [a] = await createTsExtractor().extract(base, 'src/f.ts');
+    const [b] = await createTsExtractor().extract(split, 'src/f.ts');
+    expect(b.fingerprint.signature).toBe(a.fingerprint.signature);
+    expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
+  });
+
+  it('preserves TSX whitespace that changes the compiled children', async () => {
+    const spaced = `export const View = () => <><b>A</b> <b>B</b></>;\n`;
+    const split = `export const View = () => <><b>A</b>\n<b>B</b></>;\n`;
+    const compiled = (source: string): string =>
+      ts.transpileModule(source, {
+        compilerOptions: {
+          jsx: ts.JsxEmit.React,
+          target: ts.ScriptTarget.ES2020,
+        },
+      }).outputText;
+
+    expect(compiled(spaced)).toContain('" "');
+    expect(compiled(split)).not.toContain('" "');
+
+    const [a] = await createTsExtractor().extract(spaced, 'src/View.tsx');
+    const [b] = await createTsExtractor().extract(split, 'src/View.tsx');
+    expect(b.fingerprint.body).not.toBe(a.fingerprint.body);
+  });
+
+  it('does not overflow the stack on a deeply nested expression', async () => {
+    const expression = Array.from({ length: 8_000 }, (_, index) => String(index % 10)).join(' + ');
+    const code = `export const sum = ${expression};\n`;
+    const [symbol] = await createTsExtractor().extract(code, 'src/deep.ts');
+    expect(symbol.name).toBe('sum');
+    expect(symbol.fingerprint.body).toMatch(/^[0-9a-f]{16}$/);
   });
 
   it('keeps single-space differences significant, including inside strings', async () => {

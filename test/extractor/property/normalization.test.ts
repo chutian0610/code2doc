@@ -2,22 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { Language, Parser } from 'web-tree-sitter';
+import type { Node as SyntaxNode } from 'web-tree-sitter';
+import ts from 'typescript';
 import { createJavaExtractor } from '../../../src/extractor/java.js';
 import { createPythonExtractor } from '../../../src/extractor/python.js';
 import { createRustExtractor } from '../../../src/extractor/rust.js';
 import { createScalaExtractor } from '../../../src/extractor/scala.js';
-import { astShape } from '../../../src/extractor/fingerprint.js';
 import { createTsExtractor } from '../../../src/extractor/ts.js';
 import type { Extractor, SymbolRecord } from '../../../src/extractor/types.js';
 
 /**
  * ADR-0009 §3 as a property: normalization drops exactly what the
- * language's AST treats as trivia. An oracle serialized from the same
- * grammar (positions dropped, comment nodes skipped) validates every
- * mutation — trivia keeps the tree identical and both fingerprints
- * stable, semantics change the tree and exactly the fingerprint the
- * rule claims. The #48 literal-whitespace shape and the Python
- * reindentation shape fall out of the generic rules below.
+ * language's AST treats as trivia. A test-local oracle serialized from the
+ * same grammar (positions dropped, comment nodes skipped) validates every
+ * mutation; TSX uses TypeScript compiler output instead. Trivia keeps the
+ * oracle identical and both fingerprints stable, while semantics change
+ * exactly the fingerprint each rule claims. The #48 literal-whitespace
+ * shape and the Python reindentation shape fall out of the generic rules
+ * below.
  */
 
 const require_ = createRequire(import.meta.url);
@@ -31,6 +33,7 @@ const GRAMMARS = {
 } as const;
 
 type LanguageKey = keyof typeof GRAMMARS;
+type OracleLanguage = LanguageKey | 'tsx';
 
 function grammarWasm(key: LanguageKey): string {
   const pkg = path.dirname(require_.resolve(`${GRAMMARS[key]}/package.json`));
@@ -53,11 +56,30 @@ async function oracleParser(key: LanguageKey): Promise<Parser> {
   return parser;
 }
 
-async function shapeOf(key: LanguageKey, code: string): Promise<string> {
+/** Test-local serializer: comments dropped, grammar-level whitespace terminals kept. */
+function oracleShape(node: SyntaxNode): string {
+  if (node.type.includes('comment')) return '';
+  const children = node.children.map(oracleShape).filter((serialized) => serialized !== '');
+  if (children.length === 0) {
+    if (node.text.trim() === '' && node.type !== 'jsx_text') return '';
+    return `${node.type}=${JSON.stringify(node.text)}`;
+  }
+  return `(${node.type} ${children.join(' ')})`;
+}
+
+async function shapeOf(key: OracleLanguage, code: string): Promise<string> {
+  if (key === 'tsx') {
+    return ts.transpileModule(code, {
+      compilerOptions: {
+        jsx: ts.JsxEmit.React,
+        target: ts.ScriptTarget.ES2020,
+      },
+    }).outputText.trim();
+  }
   const parser = await oracleParser(key);
   const tree = parser.parse(code);
   if (!tree) throw new Error(`${GRAMMARS[key]} failed to parse fixture code`);
-  return astShape(tree.rootNode);
+  return oracleShape(tree.rootNode);
 }
 
 async function extractSymbol(extractor: Extractor, code: string, file: string, symbol: string): Promise<SymbolRecord> {
@@ -84,7 +106,7 @@ interface Rule {
 }
 
 interface LanguageSpec {
-  key: LanguageKey;
+  key: OracleLanguage;
   create: () => Extractor;
   file: string;
   symbol: string;
@@ -100,7 +122,7 @@ const SPECS: LanguageSpec[] = [
     create: createTsExtractor,
     file: 'src/greet.ts',
     symbol: 'greet',
-    code: `export function greet(name: string): string {
+    code: `export function greet(name: string, get = () => { return true }): string {
   const prefix = 'hello world';
   return prefix + name;
 }
@@ -111,6 +133,7 @@ const SPECS: LanguageSpec[] = [
       { name: 'blank line', apply: (code) => code.replace('  const prefix', '\n  const prefix') },
       { name: 'reflow indent', apply: (code) => code.replace('  return', '    return') },
       { name: 'broken decl line', apply: (code) => code.replace("const prefix = 'hello world';", "const prefix =\n    'hello world';") },
+      { name: 'reflow signature', apply: (code) => code.replace('name: string, get =', 'name: string,\n    get =') },
     ],
     bodySemantic: [
       { name: 'literal content', apply: (code) => code.replace('hello world', 'hello there') },
@@ -119,10 +142,43 @@ const SPECS: LanguageSpec[] = [
       { name: 'inserted statement', apply: (code) => code.replace('  return prefix', '  const unused = 1;\n  return prefix') },
       { name: 'renamed local', apply: (code) => code.replaceAll('prefix', 'greeting') },
       { name: 'ASI return split', apply: (code) => code.replace('return prefix + name;', 'return\n  prefix + name;') },
+      {
+        name: 'ASI split in default parameter callback',
+        apply: (code) => code.replace('() => { return true }', '() => {\n    return\n    true\n  }'),
+      },
     ],
     signatureSemantic: [
-      { name: 'renamed parameter', apply: (code) => code.replace('(name: string)', '(person: string)') },
+      { name: 'renamed parameter', apply: (code) => code.replace('name: string', 'person: string') },
       { name: 'changed return type', apply: (code) => code.replace('): string {', '): number {') },
+    ],
+  },
+  {
+    key: 'tsx',
+    create: createTsExtractor,
+    file: 'src/view.tsx',
+    symbol: 'View',
+    code: `export function View(label = 'x') {
+  return (
+    <>
+      <b>A</b> <b>B</b>
+    </>
+  );
+}
+`,
+    trivia: [
+      {
+        name: 'reflow indent',
+        apply: (code) => code.replace('      <b>A</b> <b>B</b>', '        <b>A</b> <b>B</b>'),
+      },
+    ],
+    bodySemantic: [
+      {
+        name: 'JSX whitespace text',
+        apply: (code) => code.replace('<b>A</b> <b>B</b>', '<b>A</b>\n        <b>B</b>'),
+      },
+    ],
+    signatureSemantic: [
+      { name: 'changed default parameter', apply: (code) => code.replace("label = 'x'", "label = 'y'") },
     ],
   },
   {

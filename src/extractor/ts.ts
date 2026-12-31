@@ -139,6 +139,40 @@ const DECL_SHAPES: Record<string, DeclShape> = {
   enum_declaration: wholeNode('enum'),
 };
 
+/** The function-like nodes that own a parameter list. */
+const FUNCTION_LIKE = new Set([
+  'function_declaration',
+  'function_expression',
+  'arrow_function',
+  'function_signature',
+  'method_definition',
+  'generator_function_declaration',
+]);
+
+/**
+ * Default-parameter callbacks live inside the outer signature span. Their
+ * bodies still determine runtime behavior, so include each nested callable
+ * body in the outer body fingerprint without changing signature hashing.
+ */
+function signatureBodyShapes(node: SyntaxNode, endIndex: number): string[] {
+  const shapes: string[] = [];
+  const pending = [...node.children].reverse();
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    if (current.startIndex >= endIndex || current.type.includes('comment')) continue;
+
+    if (FUNCTION_LIKE.has(current.type)) {
+      const body = current.childForFieldName('body');
+      if (body) shapes.push(astShape(body));
+    }
+    for (let index = current.children.length - 1; index >= 0; index--) {
+      const child = current.children[index];
+      if (child.startIndex < endIndex) pending.push(child);
+    }
+  }
+  return shapes;
+}
+
 function makeRecord(
   code: string,
   decl: SyntaxNode,
@@ -158,6 +192,11 @@ function makeRecord(
   };
   const bodyNode = shape.body(decl);
   const body = spanOf(bodyNode);
+  const nestedSignatureBodies = signatureBodyShapes(sigStart, signature.end);
+  const bodyStructure =
+    nestedSignatureBodies.length === 0
+      ? astShape(bodyNode)
+      : JSON.stringify([astShape(bodyNode), nestedSignatureBodies]);
   return {
     name,
     kind: shape.kind,
@@ -165,7 +204,7 @@ function makeRecord(
     signature,
     body,
     visibility,
-    fingerprint: fingerprintOf(code, signature, body, comments, literals, astShape(bodyNode)),
+    fingerprint: fingerprintOf(code, signature, body, comments, literals, bodyStructure),
   };
 }
 
@@ -207,16 +246,6 @@ function callerNameOf(decl: SyntaxNode, sawClassBody: boolean): string | undefin
   }
   return undefined;
 }
-
-/** The function-like nodes that own a parameter list. */
-const FUNCTION_LIKE = new Set([
-  'function_declaration',
-  'function_expression',
-  'arrow_function',
-  'function_signature',
-  'method_definition',
-  'generator_function_declaration',
-]);
 
 /**
  * True when the called name is a parameter of any function wrapping the

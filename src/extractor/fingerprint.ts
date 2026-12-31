@@ -109,19 +109,83 @@ function hash(text: string): string {
 }
 
 /**
- * Trivia-free AST shape: node types plus terminal text, comments dropped.
- * Text normalization alone cannot distinguish a newline that the grammar
- * models semantically (JS/TS ASI), so statement-bearing fingerprints also
- * hash this shape. Reflow changes neither the shape nor the body text;
- * `return true` and `return\ntrue` parse differently and must differ here.
+ * AST shape: node types plus terminal text, comments dropped. Whitespace
+ * terminal nodes stay when the grammar treats them as content (for example
+ * TSX `jsx_text`), while ordinary reflow remains absent from the tree.
+ * The explicit stack avoids overflowing on deeply nested expressions.
  */
 export function astShape(node: SyntaxNode): string {
   if (node.type.includes('comment')) return '';
-  const children = node.children.map(astShape).filter((serialized) => serialized !== '');
-  if (children.length === 0) {
-    return node.text.trim() === '' ? '' : `${node.type}=${JSON.stringify(node.text)}`;
+
+  interface ShapeFrame {
+    node: SyntaxNode;
+    children: SyntaxNode[];
+    nextChild: number;
+    opened: boolean;
+    start: number;
+    emittedChild: boolean;
+    pendingAnchor?: number;
+    separatorIndex?: number;
   }
-  return `(${node.type} ${children.join(' ')})`;
+
+  const tokens: string[] = [];
+  const frames: ShapeFrame[] = [];
+  const push = (current: SyntaxNode): void => {
+    frames.push({
+      node: current,
+      children: current.children,
+      nextChild: 0,
+      opened: false,
+      start: tokens.length,
+      emittedChild: false,
+    });
+  };
+  push(node);
+
+  while (frames.length > 0) {
+    const frame = frames[frames.length - 1];
+
+    if (frame.pendingAnchor !== undefined) {
+      const produced = tokens.length > frame.pendingAnchor;
+      if (!produced && frame.separatorIndex !== undefined) tokens.length = frame.separatorIndex;
+      if (produced) frame.emittedChild = true;
+      frame.pendingAnchor = undefined;
+      frame.separatorIndex = undefined;
+      continue;
+    }
+
+    if (!frame.opened) {
+      if (frame.children.length === 0) {
+        if (
+          frame.node.text !== ''
+          && (frame.node.text.trim() !== '' || frame.node.type === 'jsx_text')
+        ) {
+          tokens.push(`${frame.node.type}=${JSON.stringify(frame.node.text)}`);
+        }
+        frames.pop();
+        continue;
+      }
+      frame.start = tokens.length;
+      tokens.push(`(${frame.node.type} `);
+      frame.opened = true;
+      continue;
+    }
+
+    if (frame.nextChild < frame.children.length) {
+      const child = frame.children[frame.nextChild++];
+      if (child.type.includes('comment')) continue;
+      frame.separatorIndex = frame.emittedChild ? tokens.length : undefined;
+      if (frame.emittedChild) tokens.push(' ');
+      frame.pendingAnchor = tokens.length;
+      push(child);
+      continue;
+    }
+
+    if (frame.emittedChild) tokens.push(')');
+    else tokens.length = frame.start;
+    frames.pop();
+  }
+  return tokens.join('');
 }
 
 /** Fingerprint of a signature/body span pair against the source text. */

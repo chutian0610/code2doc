@@ -148,6 +148,17 @@ repeatable CI runs and `--require-baseline` to fail when none exists. A
 clean checkout needs an explicit baseline before Ripple can be
 evaluated.
 
+### Fingerprint upgrades
+
+A release that changes the fingerprint algorithm can report Drift on
+anchors whose source did not change. Treat the first `status` after an
+upgrade as a review pass: inspect every Drift claim against the current
+source and run `code2doc refresh` only when the claim still holds.
+Rewrite Broken claims as usual. The cache version also changes, so old
+Ripple baselines are rejected. Recreate the baseline after the review
+with `code2doc status --update-baseline`, and regenerate any explicit
+`--baseline` cache used by CI.
+
 ## With an AI agent
 
 code2doc is model-free by design: **judgment** (what to document,

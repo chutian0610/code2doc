@@ -46,9 +46,12 @@ structure so moving a statement between blocks changes the body
 fingerprint even when its text stays the same.
 
 Body fingerprints can also include a trivia-free
-[astShape](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#astShape:f31a55cba9ac487f.3b33be94bdc4e467").
+[astShape](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#astShape:f31a55cba9ac487f.8c51d7543cd4faa5").
 This catches whitespace the grammar models semantically, such as a
-TS/JS `return` whose operand moves to the next line.
+TS/JS `return` whose operand moves to the next line, a callback inside
+a default parameter, and TSX `jsx_text` whitespace that changes the
+compiled children. The serializer walks with an explicit stack, so a
+deeply nested expression cannot overflow the call stack.
 [collectComments](../../src/extractor/fingerprint.ts "c2d:src/extractor/fingerprint.ts#collectComments:f449be6b93c12a65.d6862bf822077266")
 gathers those ranges from a tree — the loop lives next to the cutting so
 collection cannot drift between adapters, while the query text stays with

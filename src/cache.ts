@@ -9,7 +9,7 @@ import type { FileRefs, SymbolRecord } from './extractor/types.js';
 import { noRefs } from './extractor/types.js';
 import { toPosix } from './paths.js';
 
-const CACHE_VERSION = 14;
+const CACHE_VERSION = 15;
 
 /** Derived state: file hashes + extracted symbols + call refs. Rebuildable at any time. */
 export interface CacheData {
@@ -31,7 +31,8 @@ export interface CacheData {
    * do not index `.rs` files at all; v12 preserves whitespace inside
    * literal nodes (#48); v13 includes Python block structure in body
    * fingerprints; v14 adds AST body structure so ASI-sensitive TS/JS
-   * bodies cannot stay fresh after a semantic line break.
+   * bodies cannot stay fresh after a semantic line break; v15 also covers
+   * callable bodies inside signatures and TSX whitespace text nodes.
    */
   version: typeof CACHE_VERSION;
   files: Record<string, { hash: string; symbols: SymbolRecord[]; refs: FileRefs }>;
